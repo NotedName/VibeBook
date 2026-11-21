@@ -11,7 +11,7 @@ import { copyText } from "../report";
 import ConfirmDialog from "../ConfirmDialog";
 import { ForwardSheet, MessageActions, ReactionChips, ReplyQuote, ReportMessageSheet } from "../MessageTools";
 import { personHash } from "../profiles";
-import { themeStyle } from "../chatThemes";
+import { themeOf, themeStyle } from "../chatThemes";
 import { useProfile, useSession } from "../session";
 import { usePresence } from "../activeStatus";
 import { chatPhoto } from "../image";
@@ -90,6 +90,7 @@ type BubblesProps = {
  */
 function NoticeLine({ m, notice, me, realName, onJump }: { m: Message; notice: Notice; me: string; realName: string; onJump: (id: string) => void }) {
   const actor = m.from === me ? "You" : realName;
+  if (notice.k === "theme") return <>{actor} changed the theme to <b className="chat-notice-theme" style={{ ["--c" as string]: themeOf(notice.theme).color || undefined }}>{themeOf(notice.theme).label}</b></>;
   if (notice.k === "emoji") return <>{actor} changed the chat emoji to <span className="chat-notice-emoji">{notice.emoji}</span></>;
   if (notice.k === "nick") {
     // whose nickname: yours, theirs, or (when the person changed their own) "your own" / "their own"

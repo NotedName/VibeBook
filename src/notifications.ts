@@ -1,3 +1,4 @@
+import { pingPush } from "./pushPing";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import {
   collection, deleteDoc, doc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch,
@@ -44,6 +45,7 @@ export async function pushNote(to: string, actor: string, key: string, type: Not
   for (const [k, v] of Object.entries(fields)) if (typeof v === "string" && v) data[k] = k === "title" ? clip(v, 140) : clip(v, 60 + (k === "groupName" ? 0 : 80));
   try {
     await setDoc(noteRef(to, `${actor}_${key}`), { type, actorUid: actor, ...data, createdAt: serverTimestamp(), read: false });
+    pingPush({ kind: "note", to, id: `${actor}_${key}` }); // push notification (see PUSH.md)
   } catch { /* best effort */ }
 }
 

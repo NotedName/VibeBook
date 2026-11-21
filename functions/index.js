@@ -38,7 +38,7 @@ exports.onMessage = onDocumentCreated("conversations/{pairId}/messages/{id}", as
 exports.onNotification = onDocumentCreated("users/{uid}/notifications/{id}", async (event) => {
   const n = event.data?.data();
   if (!n?.type) return;
-  const actor = n.actor || n.from;
+  const actor = n.actorUid;
   const who = actor ? await nameOf(actor) : "Someone";
   await push(event.params.uid, { title: "VibeBook", body: `${who} ${TITLES[n.type] ?? "sent you a notification"}`, url: "/#/notifications", tag: n.type });
 });

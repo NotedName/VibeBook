@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import ZoomImage from "./ZoomImage";
 import type { Photo } from "./entries";
@@ -72,7 +73,8 @@ export default function PhotoViewer({ ownerUid, entryId, title, photos, index, o
   }, []);
 
   if (!photo) return null;
-  return (
+  // Rendered on the page itself, outside the post it was opened from, so it always covers the whole screen.
+  return createPortal(
     <div className="overlay lightbox viewer" role="dialog" aria-modal="true" aria-label={`${title}: photo ${at + 1} of ${photos.length}`}>
       <div className="viewer-stage"
         onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
@@ -112,6 +114,7 @@ export default function PhotoViewer({ ownerUid, entryId, title, photos, index, o
           ? <Comments key={photo.id} ownerUid={ownerUid} entryId={entryId} photoId={photo.id} title={title} />
           : <ReadOnlyComments key={photo.id} ownerUid={ownerUid} entryId={entryId} photoId={photo.id} />)}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -30,6 +30,7 @@ export type ReplyRef = { id: string; from: string; text: string; image?: boolean
  */
 export type Notice =
   | { k: "emoji"; emoji: string }
+  | { k: "theme"; theme: string }
   | { k: "nick"; who: string; nick: string }
   | { k: "pin" | "unpin"; mid: string };
 

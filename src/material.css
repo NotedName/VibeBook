@@ -562,7 +562,6 @@ textarea, select, .search, .sheet-search, .composer-input, .search-field { borde
 .menu-title { padding: 12px 16px 6px; }
 .menu button.on { background: var(--accent-soft); color: var(--on-accent-soft); }
 /* no hover wash is left behind on a touch screen after a tap */
-@media (hover: none) { .menu button:hover, .tab:hover, .icon-btn:hover, .btn:hover { background-color: revert-layer; } }
 
 /* ---------- profile three-dot button: a quiet tonal button, the same as any other icon button ---------- */
 .profile-more {
@@ -623,17 +622,17 @@ textarea, select, .search, .sheet-search, .composer-input, .search-field { borde
   @keyframes x-bounce { 0% { transform: scale(1); } 35% { transform: scale(1.18); } 65% { transform: scale(.94); } 100% { transform: scale(1); } }
   @keyframes x-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
-  .overlay { animation: x-fade .2s var(--ease-emphasized) both; }
-  .sheet { animation: x-sheet-up .55s var(--spring-slow) both; transform-origin: bottom center; }
-  .menu { animation: x-menu .38s var(--spring-fast) both; transform-origin: top right; }
-  .toast, .snackbar { animation: x-sheet-up .5s var(--spring-slow) both; }
+  .overlay { animation: x-fade .2s var(--ease-emphasized) backwards; }
+  .sheet { animation: x-sheet-up .55s var(--spring-slow) backwards; transform-origin: bottom center; }
+  .menu { animation: x-menu .38s var(--spring-fast) backwards; transform-origin: top right; }
+  .toast, .snackbar { animation: x-sheet-up .5s var(--spring-slow) backwards; }
   .btn, .icon-btn, .act, .sort-chip, .suggest button, .tab, .seg label, .lm-day { transition: transform .35s var(--spring-fast), background-color .15s var(--ease-emphasized), box-shadow .2s var(--ease-emphasized); }
   .btn:active:not(:disabled), .icon-btn:active:not(:disabled), .act:active, .sort-chip:active, .suggest button:active, .tab:active, .lm-day:active { transform: scale(.94); }
   .sort-chip.on, .suggest button.on, .act.on, .seg label.on { animation: x-bounce .45s var(--spring-fast); }
   .topbar .tabs .ind { transition: transform .5s var(--spring-fast), width .5s var(--spring-fast), left .5s var(--spring-fast); }
-  .post, .entries > *, .people > li { animation: x-rise .45s var(--spring-slow) both; }
+  .post, .entries > *, .people > li { animation: x-rise .45s var(--spring-slow) backwards; }
   .people > li:nth-child(n+8), .entries > *:nth-child(n+8) { animation-delay: 0s; }
-  .bubble { animation: x-sheet-pop .35s var(--spring-fast) both; transform-origin: bottom left; }
+  .bubble { animation: x-sheet-pop .35s var(--spring-fast) backwards; transform-origin: bottom left; }
   .bubble.mine { transform-origin: bottom right; }
   .msg-tray-item:active .av { transform: scale(.94); }
 }
@@ -651,7 +650,7 @@ textarea, select, .search, .sheet-search, .composer-input, .search-field { borde
 
 /* ---------- tour ---------- */
 .tour-body { display: grid; gap: 16px; min-height: 160px; align-content: center; text-align: center; }
-.tour-step { display: grid; gap: 8px; justify-items: center; animation: x-sheet-pop .4s var(--spring-fast) both; }
+.tour-step { display: grid; gap: 8px; justify-items: center; animation: x-sheet-pop .4s var(--spring-fast) backwards; }
 .tour-step h3 { margin: 0; font-size: calc(22px * var(--ts)); }
 .tour-step p { margin: 0; color: var(--muted); max-width: 32ch; }
 .tour-count { font-size: calc(12px * var(--ts)); color: var(--muted); font-weight: 600; }
@@ -750,3 +749,90 @@ textarea, select, .search, .sheet-search, .composer-input, .search-field { borde
 .eval-page { width: 100%; min-height: 100dvh; box-sizing: border-box; display: flex; justify-content: center; align-items: center; padding: 16px; }
 .eval-main { margin: 0 auto; align-self: center; }
 @media (max-height: 700px) { .eval-page { align-items: flex-start; } .eval-main { align-self: flex-start; margin-block: 8px; } }
+
+/* =====================================================================================================================
+   ROUND 5: chat info chevrons, full-screen viewers, and square edges everywhere (avatars, status dots and switches stay round)
+   ===================================================================================================================== */
+/* the accordion arrow in chat info had no size, so it filled the sheet */
+.chat-info-section.collapse > summary { gap: 12px; }
+.chat-info-section.collapse > summary > span { min-width: 0; flex: 1 1 auto; }
+.chat-info-section.collapse > summary svg { width: 22px; height: 22px; flex: none; }
+
+/* photo and image viewers cover the whole screen, whatever they are opened from */
+.overlay.lightbox { position: fixed; inset: 0; width: 100vw; height: 100dvh; z-index: 1000; background: rgba(0, 0, 0, .94); }
+.overlay.lightbox.viewer { display: flex; flex-direction: column; }
+
+/* ---------- square edges: one corner for every control, chip, tab and icon holder ---------- */
+:root { --radius-pill: 10px; --radius-btn: 12px; }
+html body .icon-btn:not(.avatar-btn), html body .topbar .top-actions .icon-btn:not(.avatar-btn), html body .topbar .top-actions .icon-btn:not(.avatar-btn):hover:not(:disabled),
+html body .thumb button, html body .pending-thumb button, html body .tab-new i, html body .verify-icon, html body .avatar-edit-badge, html body .profile-more,
+html body .offline-icon, html body .locked-icon, html body .chat-back, html body .chat-info-act i, html body .action-row > i, html body .chat-jump,
+html body .request-ico, html body .holiday-list li > i, html body .acct-menu .acct-x, html body .logbook-tools .sort-btn, html body .msg-note-plus,
+html body .side-fab i, html body .share-platforms i, html body .lm-day, html body .theme-opt i, html body .theme-dot, html body .accent-sw,
+html body .sk-field, html body .note-view-card, html body .stat-btn {
+  border-radius: min(var(--radius-btn), 30%) !important;
+}
+html body .lm-day { border-radius: 10px !important; }
+html body .msg-note-pill, html body .profile-note, html body .note-view-text { border-radius: 12px !important; }
+html body .profile-tabs, html body .profile-sort, html body .seg, html body .sort-row { border-radius: 14px !important; }
+html body .profile-tabs button, html body .profile-tabs a, html body .seg label, html body .tab { border-radius: 10px !important; }
+html body .bubble { border-radius: 14px; }
+html body .bubble.mine { border-bottom-right-radius: 4px; }
+html body .bubble.theirs { border-bottom-left-radius: 4px; }
+html body .chat-composer .composer-field { border-radius: 14px !important; }
+html body .cal-day, html body .cal-key { border-radius: 10px; }
+html body .hours-bar, html body .hours-bar > * { border-radius: 4px; }
+.chat-notice-theme::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: var(--c, var(--primary)); vertical-align: baseline; }
+
+/* ---------- layout safety net: nothing pushes a screen sideways, long words wrap, and very narrow screens stack ---------- */
+html, body { max-width: 100%; overflow-x: clip; }
+img, video, canvas, svg { max-width: 100%; }
+.post, .post *, .chat-row, .person-row, .sheet, .sheet *, .menu, .toast { overflow-wrap: anywhere; }
+.post-title, .post h3, .entry-title { overflow-wrap: anywhere; word-break: break-word; }
+.post > *, .chat-row > *, .person-row > *, .sheet-head > *, .action-row > span, .set-row-text, .week-picker-text { min-width: 0; }
+table { max-width: 100%; }
+.sheet-actions { flex-wrap: wrap; }
+.sheet-actions .btn { flex: 1 1 auto; justify-content: center; }
+.sheet-head h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+@media (max-width: 340px) {
+  :root { --gutter: 10px; }
+  .tour-step h3 { font-size: calc(19px * var(--ts)); }
+  .eval-main { padding: 14px; }
+  .eval-actions { margin: 0 -14px -14px; padding: 10px 14px; }
+  .theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .action-row { gap: 10px; }
+  .week-picker { flex-wrap: wrap; justify-content: center; }
+  .post-actions .act .label { display: none; }
+  .lm-markoff { flex-direction: column; align-items: stretch; }
+}
+
+
+/* =====================================================================================================================
+   ROUND 6: phone fixes (buttons never turn black, the password eye stays put, the logo is always whole, icons instead of words)
+   ===================================================================================================================== */
+/* things centred with a transform keep their position when pressed: the press scale must not replace the centring */
+html body .pw .icon-btn, html body .pw .icon-btn:hover:not(:disabled), html body .pw .icon-btn:active:not(:disabled),
+html body .viewer-nav, html body .viewer-nav:hover:not(:disabled), html body .viewer-nav:active:not(:disabled) { transform: none !important; translate: 0 -50%; }
+html body .pw .icon-btn:active:not(:disabled) { scale: .92; }
+.pw { display: block; }
+.pw input { padding-right: 56px; }
+
+/* the logo draws itself only for a mouse; on a touch screen it is always complete (a stuck hover left half of it hidden) */
+@media (hover: none) { .brand .brand-mark path { animation: none !important; stroke-dasharray: none !important; stroke-dashoffset: 0 !important; opacity: 1 !important; } }
+.about-brand .brand-mark path { animation: none !important; stroke-dasharray: none !important; stroke-dashoffset: 0 !important; opacity: 1 !important; }
+.about-brand { margin: 4px 0 16px; padding: 8px 0; gap: 12px; }
+.about-brand .brand-mark { width: 48px; height: 48px; }
+
+/* entry cards on a phone: the posted label never breaks, and the badge shrinks to its icon */
+.posted-at { flex-wrap: wrap; row-gap: 2px; }
+.posted-at span { white-space: nowrap; flex: none; }
+.finish-est { margin: 0 0 10px; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--on-accent-soft); }
+.finish-est small { font-weight: 400; opacity: .85; }
+.set-section .e2ee-card { margin: 4px 0 0; }
+
+/* on small screens, text next to an icon gives way to the icon alone (the name stays as a tooltip and for screen readers) */
+@media (max-width: 520px) {
+  .vis .lbl, .archived-tag .lbl, .btn.small .lbl, .icon-text .lbl, .hours-actions .lbl { display: none; }
+  .vis { padding: 8px 10px; }
+  .vis svg { margin: 0; }
+}

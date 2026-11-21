@@ -1,6 +1,7 @@
 import { deleteDoc, doc, serverTimestamp, setDoc } from "firebase/firestore";
 import { deleteToken, getMessaging, getToken, isSupported } from "firebase/messaging";
 import { app, db } from "./firebase";
+import { pushServerSet } from "./pushPing";
 
 /**
  * Push notifications (Settings > Notifications). This device asks for permission, gets a token from Firebase Cloud Messaging and
@@ -13,7 +14,7 @@ const TOKEN_KEY = "vibebook.pushToken";
 /** Whether push can work here: the browser supports it and the app has its push settings. */
 export async function pushAvailable(): Promise<"yes" | "unsupported" | "unconfigured"> {
   if (typeof Notification === "undefined" || !("serviceWorker" in navigator) || !(await isSupported().catch(() => false))) return "unsupported";
-  return VAPID && SENDER ? "yes" : "unconfigured";
+  return VAPID && SENDER && pushServerSet() ? "yes" : "unconfigured";
 }
 
 export const pushEnabledHere = () => { try { return !!localStorage.getItem(TOKEN_KEY) && Notification.permission === "granted"; } catch { return false; } };

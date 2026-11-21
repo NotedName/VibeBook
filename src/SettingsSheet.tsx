@@ -41,6 +41,7 @@ const CATEGORIES = [
   { id: "privacy", label: "Privacy & security", icon: <ShieldIcon /> },
   { id: "data", label: "Data & account", icon: <DatabaseIcon /> },
   { id: "about", label: "About", icon: <InfoIcon /> },
+  { id: "updates", label: "Updates", icon: <DownloadIcon /> },
 ] as const;
 type Category = (typeof CATEGORIES)[number]["id"];
 
@@ -263,7 +264,7 @@ function PushSetting() {
   return (
     <Switch device label="Push notifications" checked={on} onChange={(v) => void toggle(v)} disabled={avail !== "yes"}
       hint={avail === "unsupported" ? "This browser cannot show push notifications. On iPhone, add VibeBook to the Home Screen first."
-        : avail === "unconfigured" ? "Push needs one-time setup by the app owner (PUSH.md)."
+        : avail === "unconfigured" ? "Push needs a one-time setup by the app owner: the keys and the push server (see PUSH.md)."
         : "Get a notification for new messages and activity when VibeBook is closed. Set per device."} />
   );
 }
@@ -413,6 +414,27 @@ function Accessibility() {
   );
 }
 
+/** Settings > Updates: what is new, installing the app, and the tour. Release notes come from changelog.ts. */
+function Updates({ uid }: { uid: string }) {
+  const [tour, setTour] = useState(false);
+  return (
+    <>
+      <Section title="Install"><InstallApp /></Section>
+      <Section title="Tour"><button type="button" className="btn" onClick={() => setTour(true)}>Show the tour</button></Section>
+      {tour && <Tour uid={uid} all onClose={() => setTour(false)} />}
+      <section className="whats-new" aria-label="What's new">
+        <h3>What's new</h3>
+        {CHANGELOG.map((r, i) => (
+          <details key={r.date} open={i === 0}>
+            <summary><b>{r.title}</b><small>{new Date(`${r.date}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</small></summary>
+            <ul className="about-list">{r.changes.map((c) => <li key={c}>{c}</li>)}</ul>
+          </details>
+        ))}
+      </section>
+    </>
+  );
+}
+
 function InstallApp() {
   const [, bump] = useState(0);
   useEffect(() => onInstallChange(() => bump((n) => n + 1)), []);
@@ -430,8 +452,7 @@ function InstallApp() {
   );
 }
 
-function About({ uid }: { uid: string }) {
-  const [tour, setTour] = useState(false);
+function About() {
   return (
     <>
       <div className="about-brand brand"><BrandName /></div>
@@ -446,18 +467,6 @@ function About({ uid }: { uid: string }) {
         <li>Make it yours: light, dark or AMOLED, accent colour and backgrounds, text size, square corners, and the page the app opens on. Add it to your home screen to use it like an app.</li>
       </ul>
       <p className="hint">Entries, photos, hours and profile are saved to your account. Display settings are saved per device.</p>
-      <InstallApp />
-      <button type="button" className="btn" onClick={() => setTour(true)}>Show the tour</button>
-      {tour && <Tour uid={uid} all onClose={() => setTour(false)} />}
-      <section className="whats-new" aria-label="What's new">
-        <h3>What's new</h3>
-        {CHANGELOG.map((r, i) => (
-          <details key={r.date} open={i === 0}>
-            <summary><b>{r.title}</b><small>{new Date(`${r.date}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</small></summary>
-            <ul className="about-list">{r.changes.map((c) => <li key={c}>{c}</li>)}</ul>
-          </details>
-        ))}
-      </section>
       <details className="about-terms">
         <summary>Terms and Conditions</summary>
         <TermsContent />
@@ -775,7 +784,8 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
             </>
           )}
           {category === "data" && <DataAccount onNavigate={onClose} onAskReset={() => setAskReset(true)} />}
-          {category === "about" && <About uid={uid} />}
+          {category === "about" && <About />}
+          {category === "updates" && <Updates uid={uid} />}
         </div>
         </div>
         <div className="sheet-actions">

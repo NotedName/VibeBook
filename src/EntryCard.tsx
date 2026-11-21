@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { deleteEntry, loadPhotos, setEntryArchived, setEntryVisibility, type Entry, type Photo } from "./entries";
+import { deleteEntry, loadPhotos, setEntryArchived, setEntryGroups, setEntryVisibility, type Entry, type Photo } from "./entries";
 import { copyText, entryText, entryWhen, longDay } from "./report";
 import { useProfile, useSession } from "./session";
 import { personHash } from "./profiles";
@@ -65,6 +65,7 @@ function FullEntryCard({ entry, onEdit, inGroup, single = false }: Props) {
   const groupIds = (entry.groupIds ?? []).filter((id) => s.groups.ids.has(id));
   const vis = VISIBILITY.find((v) => v.id === (entry.visibility ?? "private"))!;
   // An entry in a private group is stored as "private"; say what is really going on.
+  const hasPrivateGroup = (entry.groupIds ?? []).some((id) => s.groups.list.some((g) => g.id === id && g.privacy === "private"));
   const inPrivateGroup = entry.alsoOnProfile !== true && (entry.groupIds ?? []).some((id) => s.groups.list.some((g) => g.id === id && g.privacy === "private"));
 
   // createdAt/updatedAt change once the server confirms a write, which refreshes photos
@@ -109,14 +110,23 @@ function FullEntryCard({ entry, onEdit, inGroup, single = false }: Props) {
     else s.notify("Could not download the photos");
   }
 
-  function changeVisibility(v: Visibility) {
+  /**
+   * "Who can see this" for your own logbook. An entry shared to a private group is group-only by default; choosing Friends or Public
+   * here keeps it on your profile for that audience as well, and "Group members only" puts it back.
+   */
+  function changeVisibility(v: Visibility | "group") {
     setMenu(false);
     setVisOpen(false);
-    if (v === chosenVisibility(entry)) return;
-    setEntryVisibility(ownerUid, entry, v).then(
-      () => s.notify(`Now visible to: ${VISIBILITY.find((x) => x.id === v)!.label.toLowerCase()}`),
-      () => s.notify("Could not change who can see this"),
-    );
+    const done = () => s.notify(v === "group" ? "Only the group's members can see this entry" : `Now visible to: ${VISIBILITY.find((x) => x.id === v)!.label.toLowerCase()}`);
+    const failed = () => s.notify("Could not change who can see this");
+    if (hasPrivateGroup) {
+      if (v === "group" || v === "private") { if (entry.alsoOnProfile === true) void setEntryGroups(ownerUid, entry, entry.groupIds ?? [], false).then(done, failed); return; }
+      if (entry.alsoOnProfile === true && v === chosenVisibility(entry)) return;
+      void setEntryGroups(ownerUid, entry, entry.groupIds ?? [], true, v).then(done, failed);
+      return;
+    }
+    if (v === "group" || v === chosenVisibility(entry)) return;
+    void setEntryVisibility(ownerUid, entry, v).then(done, failed);
   }
 
   function toggleArchive() {
@@ -155,8 +165,8 @@ function FullEntryCard({ entry, onEdit, inGroup, single = false }: Props) {
           {groupIds.length > 0 && <ul className="group-links" aria-label="Shared to groups">{groupIds.map((id) => <GroupLink key={id} id={id} />)}</ul>}
         </div>
         {mine && (inPrivateGroup
-          ? <span className="vis vis-group" title="Shared to a private group: only its members can see this entry."><LockIcon />Private group</span>
-          : <span className={`vis vis-${vis.id}`} title={vis.hint}>{VIS_ICON[vis.id]}{vis.label}</span>)}
+          ? <span className="vis vis-group" title="Shared to a private group: only its members can see this entry."><LockIcon /><span className="lbl">Private group</span></span>
+          : <span className={`vis vis-${vis.id}`} title={vis.hint} aria-label={vis.label}>{VIS_ICON[vis.id]}<span className="lbl">{vis.label}</span></span>)}
         <div className="post-menu" ref={menuRef}>
           <button type="button" className="icon-btn menu-btn" aria-label="More actions" aria-haspopup="menu"
             aria-expanded={menu} onClick={() => setMenu(!menu)}><MoreIcon /></button>
@@ -193,17 +203,22 @@ function FullEntryCard({ entry, onEdit, inGroup, single = false }: Props) {
               )}
               {mine && (
                 <>
-                  <button type="button" role="menuitem" aria-expanded={visOpen} disabled={inPrivateGroup}
-                    title={inPrivateGroup ? "Shared to a private group: only its members can see this entry." : undefined}
-                    onClick={() => setVisOpen(!visOpen)}>
-                    {VIS_ICON[vis.id]}Who can see this
+                  <button type="button" role="menuitem" aria-expanded={visOpen} onClick={() => setVisOpen(!visOpen)}>
+                    {inPrivateGroup ? <LockIcon /> : VIS_ICON[vis.id]}Who can see this
                   </button>
-                  {visOpen && VISIBILITY.map((v) => (
-                    <button key={v.id} type="button" role="menuitemradio" className="menu-sub" aria-checked={chosenVisibility(entry) === v.id}
-                      onClick={() => changeVisibility(v.id)}>
-                      {chosenVisibility(entry) === v.id ? <CheckIcon /> : <span className="menu-gap" aria-hidden="true" />}{v.label}
+                  {visOpen && hasPrivateGroup && (
+                    <button type="button" role="menuitemradio" className="menu-sub" aria-checked={inPrivateGroup} onClick={() => changeVisibility("group")}>
+                      {inPrivateGroup ? <CheckIcon /> : <span className="menu-gap" aria-hidden="true" />}Group members only
                     </button>
-                  ))}
+                  )}
+                  {visOpen && VISIBILITY.filter((v) => !hasPrivateGroup || v.id !== "private").map((v) => {
+                    const on = hasPrivateGroup ? !inPrivateGroup && chosenVisibility(entry) === v.id : chosenVisibility(entry) === v.id;
+                    return (
+                      <button key={v.id} type="button" role="menuitemradio" className="menu-sub" aria-checked={on} onClick={() => changeVisibility(v.id)}>
+                        {on ? <CheckIcon /> : <span className="menu-gap" aria-hidden="true" />}{v.label}
+                      </button>
+                    );
+                  })}
                 </>
               )}
               {mine && !entry.repostedBy && (

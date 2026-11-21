@@ -1,6 +1,6 @@
 import TimeField from "./TimeField";
 import { useEffect, useState } from "react";
-import { addHolidays, cleanExceptions, defaultTimes, HOLIDAY_NAME_MAX, holidayOn, isAvailable, isTime, removeHoliday, shiftMinutes, toggleDate, toMinutes, toTime, type Availability } from "./availability";
+import { addHolidays, cleanExceptions, projectFinish, defaultTimes, HOLIDAY_NAME_MAX, holidayOn, isAvailable, isTime, removeHoliday, shiftMinutes, toggleDate, toMinutes, toTime, type Availability } from "./availability";
 import { MAX_REQUIRED_HOURS, saveAvailability, setRequiredHours } from "./hours";
 import { clockTime, longDay, todayStr } from "./report";
 import { addDays, dayOfWeek, daysBetween, formatHM } from "./weeks";
@@ -39,13 +39,13 @@ const TIME_ERRORS = ["Set when your day starts and ends.", "Break must be a whol
 const pad = (n: number) => String(n).padStart(2, "0");
 const monthStart = (y: number, m: number) => `${y}-${pad(m + 1)}-01`;
 
-type Props = { uid: string; /** hours required, null when no goal is set */ hours: number | null; value: Availability; /** the schedule is shown to other people */ share: boolean; onClose: () => void };
+type Props = { uid: string; /** minutes logged so far, and logged today, to estimate the finish date */ loggedMinutes?: number; todayMinutes?: number; /** hours required, null when no goal is set */ hours: number | null; value: Availability; /** the schedule is shown to other people */ share: boolean; onClose: () => void };
 
 /**
  * Edit the hours you are required to work and which days you can work. The usual week (say Monday to Friday) sets the pattern, and the calendar lets you
  * change single dates: mark a holiday or an absence unavailable, or a Saturday you will work available.
  */
-export default function AvailabilitySheet({ uid, hours, value, share, onClose }: Props) {
+export default function AvailabilitySheet({ uid, hours, value, share, loggedMinutes = 0, todayMinutes = 0, onClose }: Props) {
   const [a, setA] = useState<Availability>(value);
   const [goalText, setGoalText] = useState(hours === null ? "" : String(hours));
   const [times, setTimes] = useState(() => {
@@ -118,6 +118,17 @@ export default function AvailabilitySheet({ uid, hours, value, share, onClose }:
     catch (err) { setError((err as Error).message || "Could not save. Try again."); setBusy(false); }
   }
 
+  const goalNum = Number(goalText.replace(",", "."));
+  const requiredMin = goalText.trim() === "" || !Number.isFinite(goalNum) || goalNum <= 0 ? null : goalNum * 60;
+  const est = requiredMin === null ? null : projectFinish(requiredMin - loggedMinutes, todayStr(), todayMinutes, { ...a, hoursPerDay: dayMinutes / 60 });
+  const finish = (
+    <p className="finish-est" role="status">
+      {requiredMin === null ? "Add your hours required to see the estimated finish date."
+        : est === "done" ? "Your required hours are complete."
+        : est === null ? "No available days left, so there is no finish date."
+        : <>Estimated finish: <b>{longDay(est.finishDate)}</b> <small>· about {est.availableDays} more available {est.availableDays === 1 ? "day" : "days"}</small></>}
+    </p>
+  );
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label="Edit hours">
@@ -205,6 +216,7 @@ export default function AvailabilitySheet({ uid, hours, value, share, onClose }:
 
           <fieldset className="setting">
             <legend>Change single dates</legend>
+            {finish}
             <div className="cal-head">
               <button type="button" className="icon-btn" aria-label="Previous month" onClick={() => shift(-1)}><ChevronLeftIcon /></button>
               <b>{new Date(view.y, view.m, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" })}</b>

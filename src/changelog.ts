@@ -12,6 +12,22 @@ export type Release = { date: string; title: string; changes: string[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-11-22",
+    title: "Fixes, square edges and an Updates tab",
+    changes: [
+      "Chat info looks right again, and changing the chat theme leaves a line in the chat for both of you.",
+      "Photos open full screen again.",
+      "What's new and Install now live in Settings > Updates.",
+      "An entry in a private group can still have its own Who can see this for your logbook: Group members only, Friends or Public.",
+      "Tabs, chips, icon buttons and other round edges are now square-edged to match the buttons.",
+      "Layouts adapt better to small, wide and folding screens.",
+      "Push notifications can run on the free Firebase plan with a small free Cloudflare worker (see PUSH.md).",
+      "Change single dates shows your estimated finish date as you edit.",
+      "On phones: buttons no longer turn black when tapped, the show-password eye stays in place, and the logo is always whole.",
+      "On small screens the visibility badge and some labels shrink to icons.",
+    ],
+  },
+  {
     date: "2026-11-21",
     title: "Chat themes, tidier chat info, install as an app",
     changes: [

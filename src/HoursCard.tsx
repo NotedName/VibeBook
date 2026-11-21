@@ -248,7 +248,7 @@ export default function HoursCard({ entries, loading = false }: { entries: Entry
         );
       })()}
       {logOpen && <HoursLogSheet entries={entries} clock={clock ?? null} plan={plan} onClose={() => setLogOpen(false)} />}
-      {daysOpen && <AvailabilitySheet uid={s.uid} hours={goal.hours} value={a} share={!!s.me && s.me.scheduleAudience !== "private"} onClose={() => setDaysOpen(false)} />}
+      {daysOpen && <AvailabilitySheet uid={s.uid} loggedMinutes={spent} todayMinutes={todayMinutes} hours={goal.hours} value={a} share={!!s.me && s.me.scheduleAudience !== "private"} onClose={() => setDaysOpen(false)} />}
     </section>
   );
 }

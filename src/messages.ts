@@ -1,3 +1,4 @@
+import { pingPush } from "./pushPing";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   addDoc, collection, deleteDoc, deleteField, doc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, startAfter, Timestamp, updateDoc, where, writeBatch,
@@ -232,6 +233,7 @@ function validNotice(n: unknown): Notice | null {
   const v = n as Partial<Record<string, unknown>> | null | undefined;
   if (!v || typeof v !== "object") return null;
   if (v.k === "emoji" && typeof v.emoji === "string" && v.emoji) return { k: "emoji", emoji: v.emoji.slice(0, 16) };
+  if (v.k === "theme" && typeof v.theme === "string" && v.theme) return { k: "theme", theme: v.theme.slice(0, 20) };
   if (v.k === "nick" && typeof v.who === "string" && typeof v.nick === "string") return { k: "nick", who: v.who, nick: v.nick.slice(0, NICK_MAX) };
   if ((v.k === "pin" || v.k === "unpin") && typeof v.mid === "string" && v.mid) return { k: v.k, mid: v.mid };
   return null;
@@ -377,6 +379,7 @@ export async function sendMessage(me: string, other: string, out: Outgoing, firs
   batch.set(convo, head, { merge: true });
   batch.set(doc(collection(convo, "messages")), { from: me, enc, createdAt: serverTimestamp() });
   await batch.commit();
+  pingPush({ kind: "message", to: other }); // push notification for the other person (see PUSH.md)
 }
 
 /** Why a message could not be sent, in words for the person. */
@@ -451,7 +454,8 @@ async function postNotice(me: string, other: string, sys: Notice) {
 }
 
 /** Changes the chat theme for both of you. */
-export const setChatTheme = (me: string, other: string, theme: string) => setDoc(settingsRef(me, other), { theme }, { merge: true });
+export const setChatTheme = (me: string, other: string, theme: string) =>
+  setDoc(settingsRef(me, other), { theme }, { merge: true }).then(() => postNotice(me, other, { k: "theme", theme }));
 export const setChatEmoji = (me: string, other: string, emoji: string) =>
   setDoc(settingsRef(me, other), { emoji }, { merge: true }).then(() => postNotice(me, other, { k: "emoji", emoji }));
 /** Gives `who` (you or the other person) a nickname in this conversation; an empty one takes it away. */

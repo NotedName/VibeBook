@@ -1,0 +1,11 @@
+name = "vibebook-push"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+[vars]
+PROJECT_ID = "vibebook-312b6"
+# the address people open VibeBook at (notifications open it)
+APP_URL = "https://vibebook.web.app"
+# the addresses allowed to call this worker, separated by commas
+ALLOWED_ORIGINS = "https://vibebook.web.app,https://vibebook-312b6.web.app,https://vibebook-312b6.firebaseapp.com,http://localhost:5173"
+# the secret SERVICE_ACCOUNT is not written here: set it with  npx wrangler secret put SERVICE_ACCOUNT

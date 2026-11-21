@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect } from "react";
 import { useScrollLock } from "./scrollLock";
 import ZoomImage from "./ZoomImage";
@@ -11,10 +12,12 @@ export default function ImageViewer({ src, label, onClose }: { src: string; labe
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
-  return (
+  // Rendered on the page itself, outside the post it was opened from, so it always covers the whole screen.
+  return createPortal(
     <div className="overlay lightbox" role="dialog" aria-modal="true" aria-label={label}>
       <ZoomImage src={src} alt={label} onBackdrop={onClose} />
       <button type="button" className="icon-btn close" aria-label="Close" onClick={onClose}><CloseIcon /></button>
-    </div>
+    </div>,
+    document.body,
   );
 }

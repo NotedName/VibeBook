@@ -12,6 +12,26 @@ export type Release = { date: string; title: string; changes: string[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-11-24",
+    title: "Cleaner reports",
+    changes: [
+      "Reports no longer overlap: the school lines at the top of each page stay clear of the title.",
+      "Pictures and descriptions are now grouped by day, with a heading for each day.",
+      "Each entry has its own row: its pictures on the left, and its title, time and description on the right, side by side.",
+    ],
+  },
+  {
+    date: "2026-11-23",
+    title: "Attendance-style hours and update notice",
+    changes: [
+      "Logged hours are now an attendance record: one card per day with time in, time out, total and a status (full day, half day, partial, no log).",
+      "Tap a day to see your schedule against what you did, the logs of that day, and edit or delete them or add another shift.",
+      "Hours round to the nearest half hour and count only your scheduled day, so 7:13 to 5:35 on a 7:30 to 5:30 day counts as 9 hours with the break out. Change this in Settings > Preferences > Hours.",
+      "Recount logged hours applies the rounding to hours you already logged.",
+      "VibeBook now tells you when a new version has been published and how to refresh on your device.",
+    ],
+  },
+  {
     date: "2026-11-22",
     title: "Fixes, square edges and an Updates tab",
     changes: [

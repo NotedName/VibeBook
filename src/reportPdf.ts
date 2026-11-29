@@ -11,7 +11,7 @@ const PICTURE_MAX_H = 250;
 const PICTURE_GAP = 4;
 
 type Item = { kind: "line"; text: string } | { kind: "image"; img: PDFImage; w: number; h: number };
-type TextLine = { text: string; gap: number };
+type TextLine = { text: string; gap: number; bold?: boolean };
 
 /** Builds the PDF. */
 export async function makePdf(model: ReportModel): Promise<Uint8Array> {
@@ -58,19 +58,21 @@ export async function makePdf(model: ReportModel): Promise<Uint8Array> {
   }
 
   let page!: PDFPage;
-  let top = MARGIN; // distance from the top edge of the page
+  let top = MARGIN; // distance from the top edge of the page (set properly by newPage)
   const bottom = PAGE_H - MARGIN;
   // School, department, course and school year are printed small at the top of every page, above the margin line.
-  const HEAD_SIZE = 10, HEAD_LEADING = 11.5;
+  const HEAD_SIZE = 10, HEAD_LEADING = 11.5, HEAD_TOP = 26;
   const headLines = model.headerLines.flatMap((l, i) => wrap(l, i === 0 ? bold : regular, BODY_W).map((t) => ({ t, f: i === 0 ? bold : regular })));
+  // The body starts below the school lines however many there are, so they never run into the title.
+  const top0 = Math.max(MARGIN, headLines.length ? HEAD_TOP + headLines.length * HEAD_LEADING + 14 : MARGIN);
   const drawHeader = () => {
-    let y = 24;
+    let y = HEAD_TOP;
     for (const { t, f } of headLines) {
       page.drawText(t, { x: PAGE_W / 2 - f.widthOfTextAtSize(t, HEAD_SIZE) / 2, y: PAGE_H - y - 8, size: HEAD_SIZE, font: f, color: black });
       y += HEAD_LEADING;
     }
   };
-  const newPage = () => { page = doc.addPage([PAGE_W, PAGE_H]); top = MARGIN; drawHeader(); };
+  const newPage = () => { page = doc.addPage([PAGE_W, PAGE_H]); top = top0; drawHeader(); };
 
   const text = (t: string, x: number, atTop: number, f: PDFFont) =>
     page.drawText(t, { x, y: PAGE_H - atTop - 10.3, size: SIZE, font: f, color: black });
@@ -128,8 +130,21 @@ export async function makePdf(model: ReportModel): Promise<Uint8Array> {
   };
   header2();
 
+  const shade = rgb(0.906, 0.902, 0.902);
+  const dayHeading = (label: string) => {
+    const h = LEADING + 2 * PAD_Y;
+    // keep a day heading with the first lines of its entry: if little room is left, start a new page
+    if (bottom - top < h + 3 * LEADING + 2 * PAD_Y) { newPage(); header2(); }
+    page.drawRectangle({ x: MARGIN, y: PAGE_H - top - h, width: BODY_W, height: h, borderColor: black, borderWidth: 0.75, color: shade });
+    text(label, MARGIN + PAD_X, top + PAD_Y, bold);
+    top += h;
+  };
+
   for (const g of model.groups) {
-    const left: Item[] = [{ kind: "line", text: g.label }];
+    if (g.kind === "day") { dayHeading(clean(g.label)); continue; }
+
+    // one entry: pictures on the left, title and description on the right, starting level with each other
+    const left: Item[] = [];
     for (const im of g.images) {
       try {
         const img = await doc.embedJpg(im.bytes);
@@ -137,10 +152,14 @@ export async function makePdf(model: ReportModel): Promise<Uint8Array> {
         left.push({ kind: "image", img, w: im.width * scale, h: im.height * scale });
       } catch { /* a picture that cannot be read is skipped */ }
     }
-    const right: TextLine[] = g.paragraphs.flatMap((p) => {
-      const lines = wrap(p, regular, inner);
-      return lines.map((t, i) => ({ text: t, gap: i === lines.length - 1 ? PARAGRAPH_GAP : 0 }));
-    });
+    if (left.length === 0) left.push({ kind: "line", text: "No picture" });
+    const right: TextLine[] = [
+      ...wrap(g.time ? `${g.title}  ·  ${g.time}` : g.title, bold, inner).map((t, i, all) => ({ text: t, gap: i === all.length - 1 ? 4 : 0, bold: true })),
+      ...g.paragraphs.flatMap((p) => {
+        const lines = wrap(p, regular, inner);
+        return lines.map((t, i) => ({ text: t, gap: i === lines.length - 1 ? PARAGRAPH_GAP : 0 }));
+      }),
+    ];
 
     let stuck = 0;
     while (left.length || right.length || stuck === 0) {
@@ -160,7 +179,7 @@ export async function makePdf(model: ReportModel): Promise<Uint8Array> {
       }
       while (right.length && ry + LEADING <= avail) {
         const ln = right.shift()!;
-        text(ln.text, MARGIN + halfW + PAD_X, startTop + ry, regular);
+        text(ln.text, MARGIN + halfW + PAD_X, startTop + ry, ln.bold ? bold : regular);
         ry += LEADING + ln.gap;
       }
 

@@ -11,6 +11,15 @@ const VAPID = import.meta.env.VITE_FIREBASE_VAPID_KEY as string | undefined;
 const SENDER = import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string | undefined;
 const TOKEN_KEY = "vibebook.pushToken";
 
+/** The settings still missing from .env, by name, so the Settings screen can say exactly what to add. */
+export function pushMissing(): string[] {
+  const out: string[] = [];
+  if (!SENDER) out.push("VITE_FIREBASE_MESSAGING_SENDER_ID");
+  if (!VAPID) out.push("VITE_FIREBASE_VAPID_KEY");
+  if (!pushServerSet()) out.push("VITE_PUSH_URL");
+  return out;
+}
+
 /** Whether push can work here: the browser supports it and the app has its push settings. */
 export async function pushAvailable(): Promise<"yes" | "unsupported" | "unconfigured"> {
   if (typeof Notification === "undefined" || !("serviceWorker" in navigator) || !(await isSupported().catch(() => false))) return "unsupported";

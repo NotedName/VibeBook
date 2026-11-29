@@ -40,12 +40,16 @@ type Prefs = {
   quickEmoji: string;
   /** track hours (the hours card, hours in the logbook, missed days). Off for people who only want the logbook. On by default. */
   hoursOn: boolean;
+  /** round shifts to the nearest half hour and count only the scheduled day (see hoursCount.ts) */
+  roundHours: boolean;
+  /** with rounding on, still count time before the scheduled start and after the scheduled end */
+  countExtra: boolean;
   reminderOn: boolean;
   reminderTime: string;
 };
 
 const KEY = "vibebook-prefs";
-const DEFAULTS: Prefs = { startPage: "feed", photo: "standard", visibility: "private", reduceMotion: false, entrySuggestions: true, groupInvites: true, groupPosts: true, mutedGroups: [], mutedChats: [], enterSends: "auto", hoursOn: true, reminderOn: false, reminderTime: "16:30", suggestionsClearedAt: 0, quickEmoji: "" };
+const DEFAULTS: Prefs = { startPage: "feed", photo: "standard", visibility: "private", reduceMotion: false, entrySuggestions: true, groupInvites: true, groupPosts: true, mutedGroups: [], mutedChats: [], enterSends: "auto", hoursOn: true, roundHours: true, countExtra: false, reminderOn: false, reminderTime: "16:30", suggestionsClearedAt: 0, quickEmoji: "" };
 
 function load(): Prefs {
   try {
@@ -64,6 +68,8 @@ function load(): Prefs {
       suggestionsClearedAt: typeof raw.suggestionsClearedAt === "number" && raw.suggestionsClearedAt > 0 ? raw.suggestionsClearedAt : 0,
       quickEmoji: typeof raw.quickEmoji === "string" && raw.quickEmoji.length <= 16 ? raw.quickEmoji : "",
       hoursOn: raw.hoursOn !== false,
+      roundHours: raw.roundHours !== false,
+      countExtra: raw.countExtra === true,
       reminderOn: raw.reminderOn === true,
       reminderTime: typeof raw.reminderTime === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(raw.reminderTime) ? raw.reminderTime : DEFAULTS.reminderTime,
     };
@@ -110,6 +116,8 @@ export function usePreferences() {
     setEntrySuggestions: (entrySuggestions: boolean) => update({ entrySuggestions }),
     clearSuggestions: () => update({ suggestionsClearedAt: Date.now() }),
     setQuickEmoji: (quickEmoji: string) => update({ quickEmoji }),
+    setRoundHours: (roundHours: boolean) => update({ roundHours }),
+    setCountExtra: (countExtra: boolean) => update({ countExtra }),
     setHoursOn: (hoursOn: boolean) => update({ hoursOn }),
     setReminderOn: (reminderOn: boolean) => update({ reminderOn }),
     setReminderTime: (reminderTime: string) => update({ reminderTime }),

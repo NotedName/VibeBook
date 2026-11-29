@@ -17,6 +17,9 @@ import { startE2ee } from "./e2ee";
 import { useActivePresence } from "./activeStatus";
 import { useLogReminder } from "./reminder";
 import Tour, { tourDue } from "./Tour";
+import { setCountRule } from "./hoursCount";
+import { useHoursGoal } from "./hours";
+import { usePreferences } from "./preferences";
 import { SessionProvider, type Session } from "./session";
 import type { Profile } from "./types";
 import { ArrowLeftIcon, BookIcon, CloseIcon, FeedIcon, GroupsIcon, PlusIcon, SettingsIcon, UsersIcon } from "./icons";
@@ -207,6 +210,13 @@ export default function Shell({ user }: { user: User }) {
   const closeProfile = useCallback(() => setEditingProfile(false), []);
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
   useLogReminder(uid, notify);
+  // every place that saves hours counts them the same way: rounding on or off, inside the person's schedule
+  const hoursGoal = useHoursGoal(uid);
+  const { roundHours, countExtra } = usePreferences();
+  useEffect(() => {
+    const t = hoursGoal.availability.startTime ? { start: hoursGoal.availability.startTime, end: hoursGoal.availability.endTime } : undefined;
+    setCountRule({ round: roundHours, countExtra, start: t?.start, end: t?.end });
+  }, [roundHours, countExtra, hoursGoal.availability.startTime, hoursGoal.availability.endTime]);
   const [tourOpen, setTourOpen] = useState(() => tourDue(uid));
   const entrySaved = useCallback((message: string) => { setEntrySheet(null); notify(message); }, [notify]);
 

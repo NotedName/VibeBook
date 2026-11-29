@@ -1,3 +1,4 @@
+import { countedMinutes } from "./hoursCount";
 import TimeField from "./TimeField";
 import { useEffect, useState, type FormEvent } from "react";
 import { addEntry, type Entry } from "./entries";
@@ -107,7 +108,7 @@ export default function HoursCard({ entries, loading = false }: { entries: Entry
         title: "Hours logged", description: "", skills: [], visibility: "private", groupIds: [], videoUrl: "", hoursOnly: true,
       }, []);
       await discardClock(s.uid);
-      s.notify(`Clocked out · ${formatHM(Math.max(0, spanMinutes(clock.time, out) - breakMinutes))} logged`);
+      s.notify(`Clocked out · ${formatHM(countedMinutes(clock.time, out, breakMinutes))} logged`);
     }).finally(() => setClocking(false));
   }
 
@@ -247,7 +248,7 @@ export default function HoursCard({ entries, loading = false }: { entries: Entry
           </ConfirmDialog>
         );
       })()}
-      {logOpen && <HoursLogSheet entries={entries} clock={clock ?? null} plan={plan} onClose={() => setLogOpen(false)} />}
+      {logOpen && <HoursLogSheet entries={entries} clock={clock ?? null} plan={plan} availability={a} onClose={() => setLogOpen(false)} />}
       {daysOpen && <AvailabilitySheet uid={s.uid} loggedMinutes={spent} todayMinutes={todayMinutes} hours={goal.hours} value={a} share={!!s.me && s.me.scheduleAudience !== "private"} onClose={() => setDaysOpen(false)} />}
     </section>
   );

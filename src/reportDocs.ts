@@ -1,4 +1,5 @@
 import type { Entry } from "./entries";
+import { clockTime } from "./report";
 import { formatHM, sumMinutes, weekEnd, weekOfMonthLabel, weekStart } from "./weeks";
 
 /**
@@ -35,8 +36,13 @@ export type ReportTable = {
   footer?: string[];
 };
 
-/** One week's pictures (left) and descriptions (right), like a row of the second table in the example. */
-export type ReportGroup = { label: string; images: ReportImage[]; paragraphs: string[] };
+/**
+ * A row of the pictures-and-descriptions table. A "day" row is a heading across the table; an "entry" row holds one entry:
+ * its pictures on the left and its title and description on the right, side by side.
+ */
+export type ReportRow =
+  | { kind: "day"; label: string }
+  | { kind: "entry"; time: string; title: string; images: ReportImage[]; paragraphs: string[] };
 
 export type ReportModel = {
   /** School name first (printed bold), then the department, program and school year. */
@@ -47,7 +53,7 @@ export type ReportModel = {
   info: string[];
   table: ReportTable;
   picturesTitle: string;
-  groups: ReportGroup[];
+  groups: ReportRow[];
   fileName: string;
 };
 
@@ -124,14 +130,17 @@ export function buildReport(input: ReportInput): ReportModel {
     ? { headers: ["Dates", "Activity/ies", "Skill/s Acquired", "Hours"], widths: [1.0, 2.8, 1.9, 0.8], rows, footer: ["Total", "", "", formatHM(sumMinutes(list))] }
     : { headers: ["Dates", "Activity/ies", "Skill/s Acquired"], widths: [1.2, 3.2, 2.1], rows };
 
-  // One pictures-and-descriptions row per week that has entries.
-  const weeks = new Map<string, Entry[]>();
-  list.forEach((e) => weeks.set(weekStart(e.date), [...(weeks.get(weekStart(e.date)) ?? []), e]));
-  const groups: ReportGroup[] = [...weeks].map(([sunday, es]) => ({
-    label: weekOfMonthLabel(sunday),
-    images: es.flatMap((e) => input.photos?.get(e.id) ?? []),
-    paragraphs: es.flatMap((e) => paragraphsOf(e.description)),
-  }));
+  // Pictures and descriptions: a heading for each day, then one row per entry under it, so nothing is mixed together.
+  const longDay = (d: string) => { const [y, m, dd] = d.split("-").map(Number); return new Date(y, m - 1, dd).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }); };
+  const groups: ReportRow[] = [];
+  for (const [date, es] of days) {
+    const shown = es.filter((e) => !e.hoursOnly || e.description.trim() || (input.photos?.get(e.id)?.length ?? 0) > 0);
+    if (shown.length === 0) continue;
+    groups.push({ kind: "day", label: longDay(date) });
+    for (const e of shown) {
+      groups.push({ kind: "entry", time: e.hoursOnly ? "" : clockTime(e.time), title: capitalizeWords(tidy(e.title)), images: input.photos?.get(e.id) ?? [], paragraphs: paragraphsOf(e.description) });
+    }
+  }
 
   const headerLines = [details.school, details.location, details.department, details.program].map((l) => capitalizeWords(l.trim()))
     .concat(details.schoolYear ? `S.Y. ${details.schoolYear.replace(/^S\.?Y\.?\s*/i, "")}` : "").filter(Boolean);
@@ -146,7 +155,7 @@ export function buildReport(input: ReportInput): ReportModel {
     title: kind === "daily" ? "DAILY OJT REPORT" : kind === "weekly" ? "WEEKLY OJT REPORT" : "OJT REPORT",
     info,
     table,
-    picturesTitle: "Pictures taken during the Week:",
+    picturesTitle: kind === "daily" ? "Pictures taken during the Day:" : kind === "weekly" ? "Pictures taken during the Week:" : "Pictures taken during the Period:",
     groups,
     fileName: reportFileName(kind, from, to),
   };

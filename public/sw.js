@@ -1,7 +1,7 @@
 /* VibeBook service worker: lets the app install to the home screen and open without a connection.
    Hashed files in /assets never change, so they are cached once; pages try the network first and fall back to the saved app shell.
    Anything that is not from this site (Firebase, fonts, images from other servers) is left alone. */
-const VERSION = "vibebook-v1";
+const VERSION = "vibebook-v2";
 const SHELL = ["/", "/favicon.svg", "/icon-192.png", "/icon-512.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -19,7 +19,7 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname === "/sw.js" || url.pathname.startsWith("/firebase-messaging-sw")) return;
+  if (url.pathname === "/sw.js" || url.pathname === "/version.json" || url.pathname.startsWith("/firebase-messaging-sw")) return;
 
   if (req.mode === "navigate") {
     event.respondWith(fetch(req).then((res) => { const copy = res.clone(); caches.open(VERSION).then((c) => c.put("/", copy)); return res; }).catch(() => caches.match("/")));

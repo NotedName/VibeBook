@@ -8,11 +8,11 @@ import { ACTIVITY_SHOWN, useActivityState } from "./activity";
 import { ago } from "./notifications";
 import { useProfile, useSession } from "./session";
 import { allowReminders, canNotify } from "./reminder";
-import { disablePush, enablePush, pushAvailable, pushEnabledHere } from "./push";
+import { disablePush, enablePush, pushAvailable, pushEnabledHere, pushMissing } from "./push";
 import { CHANGELOG } from "./changelog";
 import Tour from "./Tour";
 import { canPromptInstall, isInstalled, isIos, onInstallChange, promptInstall } from "./pwa";
-import { archiveAllEntries, deleteAllEntries, resetAllHours } from "./entries";
+import { archiveAllEntries, deleteAllEntries, recountAllHours, resetAllHours } from "./entries";
 import { discardClock } from "./hours";
 import EmojiPicker from "./EmojiPicker";
 import { DEFAULT_QUICK_EMOJI } from "./preferences";
@@ -264,16 +264,36 @@ function PushSetting() {
   return (
     <Switch device label="Push notifications" checked={on} onChange={(v) => void toggle(v)} disabled={avail !== "yes"}
       hint={avail === "unsupported" ? "This browser cannot show push notifications. On iPhone, add VibeBook to the Home Screen first."
-        : avail === "unconfigured" ? "Push needs a one-time setup by the app owner: the keys and the push server (see PUSH.md)."
+        : avail === "unconfigured" ? `Push is not set up yet. Missing in .env: ${pushMissing().join(", ")}. Add them, rebuild and deploy (see PUSH.md).`
         : "Get a notification for new messages and activity when VibeBook is closed. Set per device."} />
   );
 }
 
 function HoursSetting() {
   const p = usePreferences();
+  const { uid, notify } = useSession();
+  const [asking, setAsking] = useState(false);
   return (
-    <Switch device label="Track hours" checked={p.hoursOn} onChange={p.setHoursOn}
-      hint="Shows the hours card, hours in the logbook and missed days. Turn it off if you only want the logbook." />
+    <>
+      <Switch device label="Track hours" checked={p.hoursOn} onChange={p.setHoursOn}
+        hint="Shows the hours card, hours in the logbook and missed days. Turn it off if you only want the logbook." />
+      <Switch device label="Round to half hours" checked={p.roundHours} onChange={p.setRoundHours}
+        hint="Time in and out round to the nearest half hour and count only your scheduled day. 7:13 to 5:35 on a 7:30 to 5:30 day counts as 7:30 to 5:30." />
+      {p.roundHours && (
+        <Switch device label="Count early arrival and overtime" checked={p.countExtra} onChange={p.setCountExtra}
+          hint="Also count time before your scheduled start and after your scheduled end." />
+      )}
+      <div className="set-row">
+        <div className="set-row-text"><b>Recount logged hours</b><small>Apply these settings to the hours you already logged. Your real times are kept.</small></div>
+        <button type="button" className="btn small" onClick={() => setAsking(true)}>Recount</button>
+      </div>
+      {asking && (
+        <ConfirmDialog title="Recount all logged hours?" confirmLabel="Recount" onCancel={() => setAsking(false)}
+          onConfirm={() => { setAsking(false); void recountAllHours(uid).then((n) => notify(n === 0 ? "Nothing needed to change" : `Recounted ${n} ${n === 1 ? "shift" : "shifts"}`)).catch(() => notify("Could not recount. Try again.")); }}>
+          <p>Every logged shift is counted again with your current rounding settings. Real clock-in and clock-out times do not change.</p>
+        </ConfirmDialog>
+      )}
+    </>
   );
 }
 

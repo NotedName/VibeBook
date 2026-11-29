@@ -1,3 +1,4 @@
+import { countedMinutes } from "./hoursCount";
 import { logActivity } from "./activity";
 import {
   collection, deleteField, doc, getDocs, orderBy, query, serverTimestamp, updateDoc, writeBatch,
@@ -126,7 +127,7 @@ const groupPost = (uid: string, entryId: string, input: EntryInput) => ({
 /** The hours fields to store. A new document is written with set(), which cannot use deleteField(), so they are left out there. */
 function hoursFields(input: EntryInput, isNew: boolean): Record<string, unknown> {
   if (input.clockIn && input.clockOut) {
-    return { clockIn: input.clockIn, clockOut: input.clockOut, minutes: Math.max(0, spanMinutes(input.clockIn, input.clockOut) - (input.breakMinutes ?? 0)) };
+    return { clockIn: input.clockIn, clockOut: input.clockOut, minutes: countedMinutes(input.clockIn, input.clockOut, input.breakMinutes ?? 0) };
   }
   return isNew ? {} : { clockIn: deleteField(), clockOut: deleteField(), minutes: deleteField() };
 }
@@ -306,7 +307,7 @@ export async function updateEntryHours(uid: string, entry: Entry, h: { date: str
   const batch = writeBatch(db);
   batch.update(doc(entriesRef(uid), entry.id), {
     date: h.date, time: h.clockIn, clockIn: h.clockIn, clockOut: h.clockOut,
-    minutes: Math.max(0, spanMinutes(h.clockIn, h.clockOut) - h.breakMinutes),
+    minutes: countedMinutes(h.clockIn, h.clockOut, h.breakMinutes),
     breakMinutes: h.breakMinutes > 0 ? h.breakMinutes : deleteField(),
   });
   (entry.groupIds ?? []).forEach((gid) => batch.update(groupPostRef(gid, uid, entry.id), { date: h.date, time: h.clockIn }));
@@ -330,4 +331,16 @@ export async function resetAllHours(uid: string, onProgress?: (done: number, tot
   const withHours = (await listAllEntries(uid)).filter((e) => e.clockIn || e.clockOut || e.hoursOnly);
   for (let i = 0; i < withHours.length; i++) { await deleteHours(uid, withHours[i]); onProgress?.(i + 1, withHours.length); }
   return withHours.length;
+}
+
+
+/** Recounts every logged shift with the current rounding settings, so older hours match the new rule. Returns how many shifts changed. */
+export async function recountAllHours(uid: string): Promise<number> {
+  let changed = 0;
+  for (const e of await listAllEntries(uid)) {
+    if (!e.clockIn || !e.clockOut) continue;
+    const minutes = countedMinutes(e.clockIn, e.clockOut, e.breakMinutes ?? 0);
+    if (minutes !== e.minutes) { await updateDoc(doc(entriesRef(uid), e.id), { minutes }); changed++; }
+  }
+  return changed;
 }

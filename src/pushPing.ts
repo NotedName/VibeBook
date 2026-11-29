@@ -5,7 +5,9 @@ import { auth } from "./firebase";
  * The server checks in the database that it is real, so this only carries who and what kind. It never carries message text.
  * Does nothing when there is no push server set (VITE_PUSH_URL), and never fails the thing that called it.
  */
-const URL = import.meta.env.VITE_PUSH_URL as string | undefined;
+const RAW = (import.meta.env.VITE_PUSH_URL as string | undefined)?.trim();
+// forgiving about how the address was typed: "name.workers.dev" works as well as "https://name.workers.dev/"
+const URL = RAW ? `${/^https?:\/\//i.test(RAW) ? RAW : `https://${RAW}`}`.replace(/\/+$/, "") : undefined;
 
 export type PushPing = { kind: "message"; to: string } | { kind: "note"; to: string; id: string };
 

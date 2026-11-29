@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { addEntry, updateEntryHours, type Entry } from "./entries";
 import { clockTime, longDay, todayStr } from "./report";
 import { formatHM, spanMinutes } from "./weeks";
+import { countedMinutes, getCountRule } from "./hoursCount";
 import { useSession } from "./session";
 import { CloseIcon } from "./icons";
 import { useScrollLock } from "./scrollLock";
@@ -14,10 +15,10 @@ const MAX_BREAK = 600;
  * Add hours for a day you forgot to clock in: the date, when you started and finished, and how long your break was.
  * The break is taken out of the shift. It is saved as an hours-only entry, exactly like one saved by Clock out.
  */
-export default function PastHoursSheet({ defaultBreak = 0, entry, onClose }: { defaultBreak?: number; /** edit the hours of this logged entry instead of adding new ones */ entry?: Entry; onClose: () => void }) {
+export default function PastHoursSheet({ defaultBreak = 0, entry, initialDate = "", onClose }: { defaultBreak?: number; /** the day to add hours for */ initialDate?: string; /** edit the hours of this logged entry instead of adding new ones */ entry?: Entry; onClose: () => void }) {
   const s = useSession();
   useScrollLock();
-  const [date, setDate] = useState(entry?.date ?? "");
+  const [date, setDate] = useState(entry?.date ?? initialDate);
   const [from, setFrom] = useState(entry?.clockIn ?? "");
   const [to, setTo] = useState(entry?.clockOut ?? "");
   const [breakMin, setBreakMin] = useState(String(entry ? entry.breakMinutes ?? 0 : defaultBreak || 0));
@@ -32,7 +33,8 @@ export default function PastHoursSheet({ defaultBreak = 0, entry, onClose }: { d
 
   const brk = Math.max(0, Math.floor(Number(breakMin) || 0));
   const span = from && to ? spanMinutes(from, to) : 0;
-  const net = Math.max(0, span - brk);
+  const net = from && to ? countedMinutes(from, to, brk) : 0;
+  const rounded = getCountRule().round && net !== Math.max(0, span - brk);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -87,7 +89,7 @@ export default function PastHoursSheet({ defaultBreak = 0, entry, onClose }: { d
           </label>
           {span > 0 && (
             <p className="hint past-total" role="status">
-              {clockTime(from)} – {clockTime(to)}{to < from ? " (next day)" : ""} · {formatHM(span)}{brk > 0 ? ` − ${formatHM(brk)} break` : ""} = <b>{formatHM(net)}</b> counted
+              {clockTime(from)} – {clockTime(to)}{to < from ? " (next day)" : ""} · {formatHM(span)}{brk > 0 ? ` − ${formatHM(brk)} break` : ""} = <b>{formatHM(net)}</b> counted{rounded && <small> · rounded to half hours within your schedule</small>}
             </p>
           )}
           {error && <FormError>{error}</FormError>}

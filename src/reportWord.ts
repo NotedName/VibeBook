@@ -1,4 +1,4 @@
-import { AlignmentType, BorderStyle, Document, Footer, Header, ImageRun, PageNumber, Packer, Paragraph, Table, TableCell, TableLayoutType, TableRow, TextRun, VerticalAlignTable, WidthType } from "docx";
+import { AlignmentType, BorderStyle, Document, Footer, Header, ImageRun, PageNumber, Packer, Paragraph, ShadingType, Table, TableCell, TableLayoutType, TableRow, TextRun, VerticalAlignTable, WidthType } from "docx";
 import type { ReportModel } from "./reportDocs";
 
 const FONT = "Times New Roman";
@@ -23,7 +23,7 @@ export async function makeWord(model: ReportModel): Promise<Uint8Array> {
   // Heading, in the order of the school's template: school lines, title, then the trainee's details.
   // The school lines sit in the page header, so they print on every page and take no room in the body.
   const pageHeader = new Header({ children: model.headerLines.map((l, i) => para(l, { bold: i === 0, align: AlignmentType.CENTER })) });
-  const title = para(model.title, { bold: true, align: AlignmentType.CENTER, before: 0, after: 120 });
+  const title = para(model.title, { bold: true, align: AlignmentType.CENTER, before: model.headerLines.length ? 240 : 0, after: 120 });
   const info = model.info.map((l) => para(l));
 
   // Table 1: dates, activities, skills (and hours when asked for). The header row repeats on every page.
@@ -61,10 +61,20 @@ export async function makeWord(model: ReportModel): Promise<Uint8Array> {
         cell(half, [para("Picture/s", { bold: true, align: AlignmentType.CENTER })]),
         cell(half, [para("Description of the Activities", { bold: true, align: AlignmentType.CENTER })]),
       ] }),
-      ...model.groups.map((g) => new TableRow({ children: [
-        cell(half, [para(g.label), ...g.images.map(picture)]),
-        cell(half, g.paragraphs.length ? g.paragraphs.map((p) => para(p, { after: 120 })) : [para("")]),
-      ] })),
+      ...model.groups.map((g) => g.kind === "day"
+        // a day heading across both columns, kept with the entry under it
+        ? new TableRow({ cantSplit: true, children: [new TableCell({
+          width: { size: half * 2, type: WidthType.DXA }, columnSpan: 2, borders, margins, shading: { type: ShadingType.CLEAR, color: "auto", fill: "E7E6E6" },
+          children: [new Paragraph({ keepNext: true, spacing: { before: 0, after: 0 }, children: [text(g.label, true)] })],
+        })] })
+        // one entry: its pictures on the left, its title and description on the right
+        : new TableRow({ cantSplit: g.images.length === 0, children: [
+          cell(half, g.images.length ? g.images.map(picture) : [para("No picture")]),
+          cell(half, [
+            para(g.time ? `${g.title}  ·  ${g.time}` : g.title, { bold: true, after: g.paragraphs.length ? 80 : 0 }),
+            ...g.paragraphs.map((p) => para(p, { after: 120 })),
+          ]),
+        ] })),
     ],
   });
 

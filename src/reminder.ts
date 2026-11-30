@@ -1,8 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { db } from "./firebase";
 import { usePreferences } from "./preferences";
 import { todayStr } from "./report";
+import { defaultTimes, isAvailable, toMinutes, type Availability } from "./availability";
+import { runningMinutes, type RunningClock } from "./hours";
 
 /**
  * "Remind me to log my work" (Settings > Preferences > Notifications): once a day at the chosen time, a notification with the app's
@@ -53,4 +55,64 @@ export function useLogReminder(uid: string, notify: (message: string) => void): 
     arm();
     return () => window.clearTimeout(timer);
   }, [reminderOn, reminderTime, uid, notify]);
+}
+
+
+/**
+ * Clock reminders (Settings > Notifications): a nudge to clock in when the scheduled day starts, and to clock out before it ends, so you
+ * do not go over your allocated time. After the scheduled end it keeps nudging every 30 minutes while you are still clocked in (up to four
+ * times). It uses the start and end times from Edit hours and only runs on your available days. Like the log reminder it works while
+ * VibeBook is open or installed and running; a phone that has closed the app cannot be reached without a server.
+ */
+const slotKey = (uid: string, date: string, what: string) => `vibebook.clockRem.${uid}.${date}.${what}`;
+const was = (k: string) => { try { return localStorage.getItem(k); } catch { return "x"; } };
+const mark = (k: string, v = "1") => { try { localStorage.setItem(k, v); } catch { /* may repeat */ } };
+
+export function useClockReminders(uid: string, notify: (m: string) => void, availability: Availability, clock: RunningClock | null | undefined): void {
+  const prefs = usePreferences();
+  const latest = useRef({ prefs, availability, clock, notify });
+  latest.current = { prefs, availability, clock, notify };
+  const on = prefs.remindClockIn || prefs.remindClockOut;
+
+  useEffect(() => {
+    if (!on) return;
+    const show = (title: string, body: string, tag: string) => {
+      if (canNotify() && Notification.permission === "granted") new Notification(title, { body, icon: "/icon-192.png", badge: "/icon-192.png", tag });
+      else latest.current.notify(body);
+      try { navigator.vibrate?.([120, 60, 120]); } catch { /* not supported */ }
+    };
+    const tick = () => {
+      const { prefs: p, availability: a, clock: c } = latest.current;
+      if (c === undefined) return; // the clock has not loaded yet
+      const date = todayStr();
+      if (!isAvailable(date, a)) return;
+      const t = defaultTimes(a.hoursPerDay);
+      const start = toMinutes(a.startTime ?? t.startTime), end = toMinutes(a.endTime ?? t.endTime);
+      if (!(end > start)) return;
+      const now = new Date();
+      const mins = now.getHours() * 60 + now.getMinutes();
+
+      if (p.remindClockIn && c === null && mins >= start - p.remindLead && mins < Math.min(end, start + 120)) {
+        const k = slotKey(uid, date, "in");
+        if (!was(k)) { mark(k); show("Time to clock in", mins < start ? `Your day starts in ${start - mins} min. Clock in so your hours are counted.` : "Your day has started. Clock in so your hours are counted.", "vibebook-clock-in"); }
+      }
+      if (p.remindClockOut && c) {
+        const planned = a.hoursPerDay * 60;
+        const worked = runningMinutes(c);
+        const k = slotKey(uid, date, "out");
+        if ((mins >= end - p.remindLead || worked >= planned - p.remindLead) && !was(k)) {
+          mark(k);
+          show("Time to clock out", mins >= end - p.remindLead && mins < end ? `Your scheduled day ends in ${end - mins} min. Clock out so you do not go over.` : worked >= planned ? `You have reached your ${Math.round(planned / 60 * 10) / 10} hours for today. Clock out so you do not go over.` : "Your scheduled day is about to end. Clock out so you do not go over.", "vibebook-clock-out");
+        }
+        if (p.remindOvertime && mins >= end + 30) {
+          const slot = Math.min(4, Math.floor((mins - end) / 30));
+          const nk = slotKey(uid, date, `over${slot}`);
+          if (!was(nk)) { mark(nk); show("You are past your scheduled time", `You are ${mins - end} min past your scheduled end and still clocked in. Clock out if you are done.`, "vibebook-clock-over"); }
+        }
+      }
+    };
+    tick();
+    const timer = window.setInterval(tick, 20_000);
+    return () => window.clearInterval(timer);
+  }, [on, uid]);
 }

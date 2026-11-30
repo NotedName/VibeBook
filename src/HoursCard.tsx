@@ -1,4 +1,4 @@
-import { countedMinutes } from "./hoursCount";
+import { countedMinutes, shownMinutes } from "./hoursCount";
 import TimeField from "./TimeField";
 import { useEffect, useState, type FormEvent } from "react";
 import { addEntry, type Entry } from "./entries";
@@ -80,8 +80,10 @@ export default function HoursCard({ entries, loading = false }: { entries: Entry
     if (!clockRunning || Number.isNaN(sinceMs)) { clearStatus(s.uid).catch(() => {}); return; }
     publishStatus(s.uid, { since: sinceMs, onBreak: onBreakNow, breakEndsAt: resumeAt }).catch(() => {});
   }, [sharingStatus, clockKnown, clockRunning, s.uid, sinceMs, onBreakNow, resumeAt]);
-  const pct = required ? Math.min(100, Math.round((spent / required) * 100)) : 0;
-  const left = required === null ? 0 : required - spent;
+  // totals are shown in whole and half hours when rounding is on, so they are easy to add up
+  const spentShown = shownMinutes(spent);
+  const pct = required ? Math.min(100, Math.round((spentShown / required) * 100)) : 0;
+  const left = required === null ? 0 : required - spentShown;
   const projection = required === null ? null : projectFinish(left, todayStr(), todayMinutes, a);
 
   async function run(job: () => Promise<unknown>) {
@@ -133,7 +135,7 @@ export default function HoursCard({ entries, loading = false }: { entries: Entry
     <section className="hours" aria-label="Hours">
       <div className="hours-top">
         <div className="hours-total">
-          <b>{formatHM(spent)}</b>
+          <b>{formatHM(spentShown)}</b>
           <span>{required !== null ? `of ${formatHM(required)} required` : "hours logged"}</span>
         </div>
         <div className="hours-actions">
@@ -162,9 +164,9 @@ export default function HoursCard({ entries, loading = false }: { entries: Entry
       )}
       {projection === null && required !== null && left > 0 && <p className="hint hours-line">No available days set, so there is no finish date.</p>}
       <p className="hint hours-line">
-        This week: <b>{formatHM(thisWeek)}</b> logged
+        This week: <b>{formatHM(shownMinutes(thisWeek))}</b> logged
         {weekCapacity > 0
-          ? <> · planned {formatHM(weekCapacity)} ({weekDays} available {weekDays === 1 ? "day" : "days"} × {formatHM(a.hoursPerDay * 60)}){thisWeek > weekCapacity && <> · <b>{formatHM(thisWeek - weekCapacity)} over plan</b></>}</>
+          ? <> · planned {formatHM(weekCapacity)} ({weekDays} available {weekDays === 1 ? "day" : "days"} × {formatHM(a.hoursPerDay * 60)}){thisWeek > weekCapacity && <> · <b>{formatHM(shownMinutes(thisWeek) - weekCapacity)} over plan</b></>}</>
           : <> · no available days this week</>}
       </p>
       <p className="hint hours-line">Available days: {WEEKDAYS.filter((d) => a.workDays.includes(d.day)).map((d) => d.short).join(" ") || "None"}{a.daysOff.length + a.daysOn.length > 0 ? ` · ${a.daysOff.length + a.daysOn.length} changed` : ""}</p>

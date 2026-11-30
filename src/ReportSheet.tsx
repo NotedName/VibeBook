@@ -6,7 +6,7 @@ import { buildForm, dayRecords, isEvaluatorKind, isFormKind, JOURNAL_QUESTIONS, 
 import { createEvalLink } from "./evalLink";
 import { makeFormWord } from "./formWord";
 import { makeFormPdf } from "./formPdf";
-import { buildReport, entriesInRange, EMPTY_DETAILS, reportRange, type ReportDetails, type ReportImage, type ReportKind } from "./reportDocs";
+import { buildReport, monthBounds, entriesInRange, EMPTY_DETAILS, reportRange, type ReportDetails, type ReportImage, type ReportKind } from "./reportDocs";
 import { toReportImage } from "./reportImages";
 import { clearReportDetails, saveReportDetails, useReportDetails } from "./hours";
 import { saveFile } from "./download";
@@ -27,9 +27,13 @@ const FORMATS: { id: Format; label: string; mime: string; kind: string }[] = [
 ];
 type AnyKind = ReportKind | FormKind;
 /** Portfolio reports (your logbook as the school's report) and the school's OJT forms, filled in from what VibeBook knows. */
+/** The first day of the month `n` months from the one `day` is in. */
+const shiftMonth = (day: string, n: number) => { const [y, m] = day.split("-").map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`; };
+const weekRangeLabel = (from: string, to: string) => { const f = (x: string) => new Date(`${x}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }); return `${f(from)} – ${f(to)}`; };
+
 const KIND_GROUPS: { label: string; kinds: { id: AnyKind; label: string }[] }[] = [
   { label: "Portfolio reports", kinds: [
-    { id: "daily", label: "Day" }, { id: "weekly", label: "Week" }, { id: "period", label: "Date range" },
+    { id: "daily", label: "Day" }, { id: "weekly", label: "Week" }, { id: "monthly", label: "Month" }, { id: "period", label: "Date range" },
   ] },
   { label: "OJT forms", kinds: [
     { id: "dtr", label: "Daily Time Record (DTR)" }, { id: "journal", label: "Term Journal Report" }, { id: "plan", label: "OJT Training Plan" },
@@ -119,6 +123,7 @@ export default function ReportSheet({ entries, initialRange, onClose }: Props) {
   const periodPicked = kind === "period" || formKind;
   const evaluatorPicked = isEvaluatorKind(kind);
   const weekPicked = kind === "weekly";
+  const monthPicked = kind === "monthly";
   const parts = kinds.map((k) => ({ kind: k, ...reportRange(k, day, from, to) }));
   // The widest report (the week, when asked for) holds every entry of the others, so it sets the summary and the photos to load.
   const range = parts.find((p) => p.kind === "weekly") ?? parts[0];
@@ -292,6 +297,16 @@ export default function ReportSheet({ entries, initialRange, onClose }: Props) {
                 <small>Sunday to Saturday{weekStart(day) === weekStart(todayStr()) ? " · this week" : ""}</small>
               </div>
               <button type="button" className="icon-btn" aria-label="Next week" disabled={weekStart(day) >= weekStart(todayStr())} onClick={() => setDay(addDays(weekStart(day), 7))}><ChevronRightIcon /></button>
+            </div>
+          ) : monthPicked ? (
+            <div className="week-picker" role="group" aria-label="Pick a month">
+              <button type="button" className="icon-btn" aria-label="Previous month" onClick={() => setDay(shiftMonth(day, -1))}><ChevronLeftIcon /></button>
+              <div className="week-picker-text" aria-live="polite">
+                <b>{new Date(`${monthBounds(day).from}T00:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" })}</b>
+                <span>{weekRangeLabel(monthBounds(day).from, monthBounds(day).to)}</span>
+                <small>{monthBounds(day).from.slice(0, 7) === todayStr().slice(0, 7) ? "This month" : "The whole month"}</small>
+              </div>
+              <button type="button" className="icon-btn" aria-label="Next month" disabled={monthBounds(day).from.slice(0, 7) >= todayStr().slice(0, 7)} onClick={() => setDay(shiftMonth(day, 1))}><ChevronRightIcon /></button>
             </div>
           ) : (
             <label>Date

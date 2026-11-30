@@ -2,6 +2,7 @@ import type { Entry } from "./entries";
 import { capitalizeWords, entriesInRange, type ReportDetails } from "./reportDocs";
 import { clockTime } from "./report";
 import { sumMinutes } from "./weeks";
+import { shownMinutes } from "./hoursCount";
 
 /**
  * The school's OJT forms, laid out like the documents the school hands out (Times New Roman, tight spacing, header lines in the body).
@@ -113,7 +114,7 @@ export function dayRecords(entries: Entry[], from: string, to: string) {
   }
   return [...days.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, es]) => {
     const ins = es.map((e) => e.clockIn ?? "").sort(), outs = es.map((e) => e.clockOut ?? "").sort();
-    return { date, timeIn: ins[0], timeOut: outs[outs.length - 1], minutes: sumMinutes(es) };
+    return { date, timeIn: ins[0], timeOut: outs[outs.length - 1], minutes: shownMinutes(sumMinutes(es)) };
   });
 }
 

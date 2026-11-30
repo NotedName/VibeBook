@@ -12,6 +12,18 @@ export type Release = { date: string; title: string; changes: string[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-11-25",
+    title: "Monthly reports, half-hour totals and reminders",
+    changes: [
+      "Export a monthly report, with the same days, pictures, header and footer options as the week.",
+      "Hours are counted in whole and half hours, so totals are easy to add up. Recount logged hours applies it to older shifts.",
+      "New Notifications tab in Settings: push, in-app alerts, the log reminder and new clock in and clock out reminders.",
+      "Clock reminders nudge you at the start of your scheduled day, before it ends, and every 30 minutes after, so you do not go over your time.",
+      "Each Settings tab opens at the top.",
+      "The logbook, feed and notifications draw a page at a time and load more as you scroll.",
+    ],
+  },
+  {
     date: "2026-11-24",
     title: "Cleaner reports",
     changes: [

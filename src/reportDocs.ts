@@ -7,7 +7,7 @@ import { formatHM, sumMinutes, weekEnd, weekOfMonthLabel, weekStart } from "./we
  * of Dates / Activity/ies / Skill/s Acquired, then "Pictures taken during the Week" with the descriptions beside them.
  * This file only builds that content; reportWord.ts and reportPdf.ts draw it.
  */
-export type ReportKind = "daily" | "weekly" | "period" | "plan";
+export type ReportKind = "daily" | "weekly" | "monthly" | "period" | "plan";
 
 /** Printed at the top of every report. Blank lines are left out (except the trainee's own two). `program` is the course. */
 export type ReportDetails = {
@@ -78,10 +78,18 @@ const byTime = (a: Entry, b: Entry) => (a.date + a.time).localeCompare(b.date + 
 export const entriesInRange = (entries: Entry[], from: string, to: string): Entry[] =>
   entries.filter((e) => e.date >= from && e.date <= to).sort(byTime);
 
+/** The first and last day of the month a day is in. */
+export function monthBounds(day: string): { from: string; to: string } {
+  const [y, m] = day.split("-").map(Number);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return { from: `${y}-${pad(m)}-01`, to: `${y}-${pad(m)}-${pad(new Date(y, m, 0).getDate())}` };
+}
+
 /** The first and last day a kind of report covers, given the day picked. Custom reports use the dates as given. */
 export function reportRange(kind: ReportKind, day: string, from: string, to: string): { from: string; to: string } {
   if (kind === "daily") return { from: day, to: day };
   if (kind === "weekly") return { from: weekStart(day), to: weekEnd(day) };
+  if (kind === "monthly") return monthBounds(day);
   return { from, to };
 }
 
@@ -110,6 +118,7 @@ const paragraphsOf = (text: string) => text.split(/\n+/).map((p) => p.trim()).fi
 export function reportFileName(kind: ReportKind, from: string, to: string): string {
   if (kind === "daily") return `OJT_Daily_Report_${from}`;
   if (kind === "weekly") return `OJT_Weekly_Report_${from}_to_${to}`;
+  if (kind === "monthly") return `OJT_Monthly_Report_${from.slice(0, 7)}`;
   if (kind === "plan") return `OJT_Training_Plan_${from}_to_${to}`;
   return `OJT_Report_${from}_to_${to}`;
 }
@@ -147,15 +156,15 @@ export function buildReport(input: ReportInput): ReportModel {
   const info = [`Name of Trainee: ${capitalizeWords(details.traineeName.trim())}`, `Term: ${capitalizeWords(details.term.trim())}`];
   if (kind !== "daily") info.push(`Period: ${monthDay(from, true)} – ${monthDay(to, true)}`);
 
-  const reportTitle = kind === "daily" ? "DAILY OJT REPORT" : kind === "weekly" ? "WEEKLY OJT REPORT" : "OJT REPORT";
+  const reportTitle = kind === "daily" ? "DAILY OJT REPORT" : kind === "weekly" ? "WEEKLY OJT REPORT" : kind === "monthly" ? "MONTHLY OJT REPORT" : "OJT REPORT";
   const withHF = input.headerFooter !== false;
   return {
     headerLines: withHF ? headerLines : [],
     footer: withHF ? [capitalizeWords(details.traineeName.trim()), reportTitle].filter(Boolean).join("  ·  ") : "",
-    title: kind === "daily" ? "DAILY OJT REPORT" : kind === "weekly" ? "WEEKLY OJT REPORT" : "OJT REPORT",
+    title: reportTitle,
     info,
     table,
-    picturesTitle: kind === "daily" ? "Pictures taken during the Day:" : kind === "weekly" ? "Pictures taken during the Week:" : "Pictures taken during the Period:",
+    picturesTitle: kind === "daily" ? "Pictures taken during the Day:" : kind === "weekly" ? "Pictures taken during the Week:" : kind === "monthly" ? "Pictures taken during the Month:" : "Pictures taken during the Period:",
     groups,
     fileName: reportFileName(kind, from, to),
   };

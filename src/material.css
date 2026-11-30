@@ -897,3 +897,7 @@ html body .pw .icon-btn:active:not(:disabled) { scale: .92; }
 .update-text span { color: var(--muted); font-size: calc(13px * var(--ts)); }
 .update-actions { display: flex; gap: 8px; flex: 0 0 auto; margin-left: auto; }
 @media (prefers-reduced-motion: no-preference) { .update-banner { animation: x-sheet-up .5s var(--spring-slow) backwards; } }
+
+/* ---------- lists load a page at a time ---------- */
+.load-more { display: grid; place-items: center; padding: 12px 0 20px; }
+.notes-more .load-more { padding: 6px 0; }

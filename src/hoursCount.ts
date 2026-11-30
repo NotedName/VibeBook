@@ -23,8 +23,14 @@ export function countedMinutes(clockIn: string, clockOut: string, breakMinutes =
   let from = half(a), to = half(b);
   if (!rule.countExtra && rule.start && rule.end) { from = Math.max(from, toMinutes(rule.start)); to = Math.min(to, toMinutes(rule.end)); }
   if (to <= from) return Math.max(0, raw - breakMinutes);
-  return Math.max(0, to - from - breakMinutes);
+  return halfHours(Math.max(0, to - from - breakMinutes)); // a 45 minute break still leaves a whole or half hour to count
 }
+
+/** Rounds minutes to the nearest half hour, so totals are whole and half hours that are easy to add up. */
+export const halfHours = (minutes: number) => Math.round(minutes / 30) * 30;
+
+/** Minutes as they are shown in totals: to the half hour when rounding is on, exact when it is off. */
+export const shownMinutes = (minutes: number) => (current.round ? halfHours(minutes) : minutes);
 
 /** "09:00" for 540 minutes: the way an attendance record shows a day's total. */
 export const hhmm = (minutes: number) => { const t = Math.max(0, Math.round(minutes)); return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; };

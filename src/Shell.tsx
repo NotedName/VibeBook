@@ -15,10 +15,10 @@ import { useGroupAlerts } from "./groupAlerts";
 import { useConversations } from "./messages";
 import { startE2ee } from "./e2ee";
 import { useActivePresence } from "./activeStatus";
-import { useLogReminder } from "./reminder";
+import { useClockReminders, useLogReminder } from "./reminder";
 import Tour, { tourDue } from "./Tour";
 import { setCountRule } from "./hoursCount";
-import { useHoursGoal } from "./hours";
+import { useHoursGoal, useRunningClock } from "./hours";
 import { usePreferences } from "./preferences";
 import { SessionProvider, type Session } from "./session";
 import type { Profile } from "./types";
@@ -213,6 +213,8 @@ export default function Shell({ user }: { user: User }) {
   // every place that saves hours counts them the same way: rounding on or off, inside the person's schedule
   const hoursGoal = useHoursGoal(uid);
   const { roundHours, countExtra } = usePreferences();
+  const runningClock = useRunningClock(uid);
+  useClockReminders(uid, notify, hoursGoal.availability, runningClock);
   useEffect(() => {
     const t = hoursGoal.availability.startTime ? { start: hoursGoal.availability.startTime, end: hoursGoal.availability.endTime } : undefined;
     setCountRule({ round: roundHours, countExtra, start: t?.start, end: t?.end });

@@ -40,6 +40,13 @@ type Prefs = {
   quickEmoji: string;
   /** track hours (the hours card, hours in the logbook, missed days). Off for people who only want the logbook. On by default. */
   hoursOn: boolean;
+  /** remind me to clock in at my scheduled start, and to clock out before my scheduled end so I do not go over (see reminder.ts) */
+  remindClockIn: boolean;
+  remindClockOut: boolean;
+  /** minutes before the scheduled start or end to remind */
+  remindLead: number;
+  /** keep reminding every 30 minutes while still clocked in after the scheduled end */
+  remindOvertime: boolean;
   /** round shifts to the nearest half hour and count only the scheduled day (see hoursCount.ts) */
   roundHours: boolean;
   /** with rounding on, still count time before the scheduled start and after the scheduled end */
@@ -49,7 +56,7 @@ type Prefs = {
 };
 
 const KEY = "vibebook-prefs";
-const DEFAULTS: Prefs = { startPage: "feed", photo: "standard", visibility: "private", reduceMotion: false, entrySuggestions: true, groupInvites: true, groupPosts: true, mutedGroups: [], mutedChats: [], enterSends: "auto", hoursOn: true, roundHours: true, countExtra: false, reminderOn: false, reminderTime: "16:30", suggestionsClearedAt: 0, quickEmoji: "" };
+const DEFAULTS: Prefs = { startPage: "feed", photo: "standard", visibility: "private", reduceMotion: false, entrySuggestions: true, groupInvites: true, groupPosts: true, mutedGroups: [], mutedChats: [], enterSends: "auto", hoursOn: true, remindClockIn: false, remindClockOut: false, remindLead: 10, remindOvertime: true, roundHours: true, countExtra: false, reminderOn: false, reminderTime: "16:30", suggestionsClearedAt: 0, quickEmoji: "" };
 
 function load(): Prefs {
   try {
@@ -68,6 +75,10 @@ function load(): Prefs {
       suggestionsClearedAt: typeof raw.suggestionsClearedAt === "number" && raw.suggestionsClearedAt > 0 ? raw.suggestionsClearedAt : 0,
       quickEmoji: typeof raw.quickEmoji === "string" && raw.quickEmoji.length <= 16 ? raw.quickEmoji : "",
       hoursOn: raw.hoursOn !== false,
+      remindClockIn: raw.remindClockIn === true,
+      remindClockOut: raw.remindClockOut === true,
+      remindLead: typeof raw.remindLead === "number" && [0, 5, 10, 15, 30].includes(raw.remindLead) ? raw.remindLead : 10,
+      remindOvertime: raw.remindOvertime !== false,
       roundHours: raw.roundHours !== false,
       countExtra: raw.countExtra === true,
       reminderOn: raw.reminderOn === true,
@@ -118,6 +129,10 @@ export function usePreferences() {
     setQuickEmoji: (quickEmoji: string) => update({ quickEmoji }),
     setRoundHours: (roundHours: boolean) => update({ roundHours }),
     setCountExtra: (countExtra: boolean) => update({ countExtra }),
+    setRemindClockIn: (remindClockIn: boolean) => update({ remindClockIn }),
+    setRemindClockOut: (remindClockOut: boolean) => update({ remindClockOut }),
+    setRemindLead: (remindLead: number) => update({ remindLead }),
+    setRemindOvertime: (remindOvertime: boolean) => update({ remindOvertime }),
     setHoursOn: (hoursOn: boolean) => update({ hoursOn }),
     setReminderOn: (reminderOn: boolean) => update({ reminderOn }),
     setReminderTime: (reminderTime: string) => update({ reminderTime }),

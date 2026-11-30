@@ -21,7 +21,7 @@ import { AUDIENCES, VISIBILITY, type Audience } from "./types";
 import { BrandName } from "./Logo";
 import { TermsContent } from "./Terms";
 import {
-  AmoledIcon, ArchiveIcon, CheckIcon, CloseIcon, DatabaseIcon, DownloadIcon, EyeOffIcon, GlobeIcon, InfoIcon, LockIcon, LogOutIcon, MoonIcon, MonitorIcon,
+  AmoledIcon, ArchiveIcon, BellIcon, CheckIcon, CloseIcon, DatabaseIcon, DownloadIcon, EyeOffIcon, GlobeIcon, InfoIcon, LockIcon, LogOutIcon, MoonIcon, MonitorIcon,
   PaletteIcon, SettingsIcon, ShieldIcon, SunIcon, ToggleIcon, TrashIcon, UploadIcon, UsersIcon,
 } from "./icons";
 import { useScrollLock } from "./scrollLock";
@@ -38,6 +38,7 @@ import { buildBackup, parseBackup, restoreBackup, type BackupFile } from "./back
 const CATEGORIES = [
   { id: "appearance", label: "Appearance", icon: <PaletteIcon /> },
   { id: "preferences", label: "Preferences", icon: <ToggleIcon /> },
+  { id: "notifications", label: "Notifications", icon: <BellIcon /> },
   { id: "privacy", label: "Privacy & security", icon: <ShieldIcon /> },
   { id: "data", label: "Data & account", icon: <DatabaseIcon /> },
   { id: "about", label: "About", icon: <InfoIcon /> },
@@ -266,6 +267,37 @@ function PushSetting() {
       hint={avail === "unsupported" ? "This browser cannot show push notifications. On iPhone, add VibeBook to the Home Screen first."
         : avail === "unconfigured" ? `Push is not set up yet. Missing in .env: ${pushMissing().join(", ")}. Add them, rebuild and deploy (see PUSH.md).`
         : "Get a notification for new messages and activity when VibeBook is closed. Set per device."} />
+  );
+}
+
+function ClockReminders() {
+  const p = usePreferences();
+  const { notify } = useSession();
+  const any = p.remindClockIn || p.remindClockOut;
+  async function toggle(set: (on: boolean) => void, on: boolean) {
+    if (on && canNotify() && Notification.permission === "default") await allowReminders();
+    if (on && canNotify() && Notification.permission === "denied") notify("Notifications are blocked for this site, so reminders will show inside the app.");
+    set(on);
+  }
+  return (
+    <>
+      <Switch device label="Remind me to clock in" checked={p.remindClockIn} onChange={(v) => void toggle(p.setRemindClockIn, v)}
+        hint="At the start of your scheduled day, if you have not clocked in." />
+      <Switch device label="Remind me to clock out" checked={p.remindClockOut} onChange={(v) => void toggle(p.setRemindClockOut, v)}
+        hint="Before your scheduled day ends or you reach your hours for the day, so you do not go over." />
+      {p.remindClockOut && (
+        <Switch device label="Keep reminding after my scheduled end" checked={p.remindOvertime} onChange={p.setRemindOvertime}
+          hint="Every 30 minutes while you are still clocked in, up to four times." />
+      )}
+      {any && (
+        <label className="reminder-time">Remind me
+          <select value={p.remindLead} onChange={(e) => p.setRemindLead(Number(e.target.value))}>
+            {[0, 5, 10, 15, 30].map((m) => <option key={m} value={m}>{m === 0 ? "At the scheduled time" : `${m} minutes before`}</option>)}
+          </select>
+        </label>
+      )}
+      <p className="hint">Uses the start and end times in Edit hours, on your available days. Reminders come while VibeBook is open or installed and running.</p>
+    </>
   );
 }
 
@@ -783,7 +815,7 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
             </button>
           ))}
         </div>
-        <div className="sheet-body" role="tabpanel">
+        <div className="sheet-body" role="tabpanel" key={category}>
           {category === "appearance" && <Appearance />}
           {category === "preferences" && (
             <>
@@ -791,10 +823,16 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
               <Section title="New entry"><EntrySuggestionsSetting /></Section>
               <Section title="Photos"><Media /></Section>
               <Section title="Messages"><QuickReactSetting /></Section>
-              <Section title="Notifications"><PushSetting /><Notifications /></Section>
               <Section title="Hours"><HoursSetting /></Section>
-              <Section title="Log reminder"><LogReminder /></Section>
               <Section title="Accessibility"><Accessibility /></Section>
+            </>
+          )}
+          {category === "notifications" && (
+            <>
+              <Section title="Push notifications"><PushSetting /></Section>
+              <Section title="In the app"><Notifications /></Section>
+              <Section title="Clock in and out"><ClockReminders /></Section>
+              <Section title="Log reminder"><LogReminder /></Section>
             </>
           )}
           {category === "privacy" && (

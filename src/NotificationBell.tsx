@@ -1,3 +1,4 @@
+import { LoadMore } from "./paging";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from "react";
 import { ago, markRead, noteHref, removeNotes, useNoteItems, useNotesState, type NoteItem } from "./notifications";
 import { useProfile, useSession } from "./session";
@@ -236,13 +237,7 @@ function NotificationsSheet({ items, loading, alerts, unreadIds, onOpen, onOpenG
               <ul className="notes">
                 {alerts.map((a) => <GroupAlertRow key={a.gid} alert={a} onOpen={onOpenGroup} onSeen={s.markGroupSeen} />)}
                 {items.slice(0, shown).map((it) => <Row key={it.key} item={it} onOpen={onOpen} onRead={readOne} onDelete={deleteOne} />)}
-                {items.length > shown && (
-                  <li className="notes-more">
-                    <button type="button" className="btn small" onClick={() => setShown((n) => n + NOTES_FIRST)}>
-                      Show older ({items.length - shown})
-                    </button>
-                  </li>
-                )}
+                {items.length > shown && <li className="notes-more"><LoadMore onMore={() => setShown((n) => n + NOTES_FIRST)} left={items.length - shown} label="Show older" /></li>}
               </ul>
             )}
         </div>

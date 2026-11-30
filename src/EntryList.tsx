@@ -1,8 +1,10 @@
+import { shownMinutes } from "./hoursCount";
 import { Fragment } from "react";
 import { stampOf, type Entry } from "./entries";
 import { longDay } from "./report";
 import { formatHM, sumMinutes, weekNumber, weekRange, weekStart } from "./weeks";
 import EntryCard from "./EntryCard";
+import { LoadMore, PAGE_SIZE, usePaged } from "./paging";
 
 type Props = {
   entries: Entry[];
@@ -27,13 +29,16 @@ type Props = {
 };
 
 /** Entries in the order given, under week and day headings when they run by date. */
-export default function EntryList({ entries, onEdit, inGroup, dayHeadings = true, weeks, dayHours, hoursSource, hideHours }: Props) {
+export default function EntryList({ entries: allEntries, onEdit, inGroup, dayHeadings = true, weeks, dayHours, hoursSource, hideHours }: Props) {
+  // Only the first page is drawn; more appears as you scroll, and only drawn cards load their photos.
+  const paged = usePaged(allEntries.length, PAGE_SIZE, `${allEntries.length}:${allEntries[0]?.id ?? ""}:${allEntries[allEntries.length - 1]?.id ?? ""}`);
+  const entries = allEntries.slice(0, paged.count);
   let lastDay = "";
   let lastWeek = "";
   const minutesByDay = new Map<string, number>();
   const minutesByWeek = new Map<string, number>();
   if ((weeks || dayHours) && dayHeadings && !hideHours) {
-    for (const e of hoursSource ?? entries.filter((x) => !x.repostedBy)) {
+    for (const e of hoursSource ?? allEntries.filter((x) => !x.repostedBy)) {
       const m = sumMinutes([e]);
       if (m <= 0) continue;
       minutesByDay.set(e.date, (minutesByDay.get(e.date) ?? 0) + m);
@@ -50,13 +55,13 @@ export default function EntryList({ entries, onEdit, inGroup, dayHeadings = true
         const wk = weekStart(day);
         const weekHeader = !!weeks && dayHeadings && wk !== lastWeek;
         lastWeek = wk;
-        const dayMinutes = minutesByDay.get(day) ?? 0;
+        const dayMinutes = shownMinutes(minutesByDay.get(day) ?? 0);
         return (
           <Fragment key={`${e.repostedBy ?? ""}-${e.ownerUid}-${e.id}`}>
             {weekHeader && weeks && (
               <div className="week-label" role="heading" aria-level={2}>
                 <span>Week {weekNumber(wk, weeks.origin)}<small>{weekRange(wk)}</small></span>
-                {!hideHours && <b>{formatHM(minutesByWeek.get(wk) ?? 0)}</b>}
+                {!hideHours && <b>{formatHM(shownMinutes(minutesByWeek.get(wk) ?? 0))}</b>}
               </div>
             )}
             {header && (
@@ -69,6 +74,7 @@ export default function EntryList({ entries, onEdit, inGroup, dayHeadings = true
           </Fragment>
         );
       })}
+      <LoadMore onMore={paged.next} left={paged.left} />
     </div>
   );
 }

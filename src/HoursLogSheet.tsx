@@ -20,8 +20,8 @@ const ymd = (d: string) => { const [y, m, day] = d.split("-").map(Number); retur
 const addDay = (d: string, n: number) => { const t = ymd(d); t.setDate(t.getDate() + n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
 const PAGE = 31;
 
-type Status = "full" | "half" | "partial" | "none";
-const STATUS_LABEL: Record<Status, string> = { full: "Full day", half: "Half day", partial: "Partial", none: "No log" };
+type Status = "over" | "full" | "half" | "partial" | "none";
+const STATUS_LABEL: Record<Status, string> = { over: "Overtime", full: "Full day", half: "Half day", partial: "Partial", none: "No log" };
 
 export default function HoursLogSheet({ entries, clock, plan, availability: a, onClose }: {
   entries: Entry[]; clock: RunningClock | null; plan?: BreakPlan | null; availability: Availability; onClose: () => void;
@@ -67,6 +67,7 @@ export default function HoursLogSheet({ entries, clock, plan, availability: a, o
   const statusOf = (d: string): Status => {
     const m = minutesOf(d);
     if (m <= 0) return "none";
+    if (planMinutes > 0 && m > planMinutes * 1.05) return "over"; // more than the planned day is overtime
     return m >= planMinutes * 0.9 ? "full" : m >= planMinutes * 0.4 ? "half" : "partial";
   };
   const edits = logged.filter((e) => e.startEdited).length;
@@ -85,6 +86,7 @@ export default function HoursLogSheet({ entries, clock, plan, availability: a, o
             {logged.length === 0 ? "Nothing logged yet." : <><b>{formatHM(sumMinutes(logged))}</b> over {byDay.size} {byDay.size === 1 ? "day" : "days"}{edits > 0 ? ` · ${edits} with an edited start` : ""}.</>}
           </p>
 
+          {clock && <div className="att-divider first">Running now</div>}
           {clock && (
             <div className="att-card running" role="status">
               <span className="att-date"><small>{ymd(clock.date).toLocaleDateString("en-US", { month: "short" }).toUpperCase()}</small><b>{Number(clock.date.slice(8))}</b><small>Now</small></span>
@@ -99,6 +101,7 @@ export default function HoursLogSheet({ entries, clock, plan, availability: a, o
             </div>
           )}
 
+          {clock && <div className="att-divider">Logged days</div>}
           <ul className="att-list">
             {days.slice(0, shown).map((d) => {
               const list = byDay.get(d) ?? [];
@@ -115,7 +118,7 @@ export default function HoursLogSheet({ entries, clock, plan, availability: a, o
                         <div><small>TOTAL</small><b>{list.length ? hhmm(minutesOf(d)) : "--"}</b></div>
                       </div>
                       <div className="att-meta">
-                        <span className={`att-badge ${st}`}>{st === "full" || st === "half" ? <CheckIcon /> : null}{STATUS_LABEL[st]}</span>
+                        <span className={`att-badge ${st}`}>{st === "full" || st === "half" || st === "over" ? <CheckIcon /> : null}{STATUS_LABEL[st]}{st === "over" ? ` +${formatHM(minutesOf(d) - planMinutes)}` : ""}</span>
                         <span className="att-sub">{dt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}{list.some((e) => e.startEdited) ? " · start edited" : ""}</span>
                       </div>
                     </div>
@@ -186,7 +189,7 @@ function DaySheet({ date, entries, sched, planMinutes, onClose, onEdit, onDelete
             <div className="total"><dt>TOTAL</dt><dd>{entries.length ? hhmm(total) : "--"}</dd></div>
           </dl>
           {entries.length > 0 && total !== raw && <p className="hint">Counted as {formatHM(total)}, rounded from {formatHM(raw)} to half hours within your schedule.</p>}
-          {entries.length > 0 && planMinutes > 0 && <p className="hint">{total >= planMinutes * 0.9 ? "Full day" : total >= planMinutes * 0.4 ? "Half day" : "Partial day"} · {formatHM(total)} of {formatHM(planMinutes)} planned.</p>}
+          {entries.length > 0 && planMinutes > 0 && <p className="hint">{total > planMinutes * 1.05 ? `Overtime · ${formatHM(total - planMinutes)} over` : total >= planMinutes * 0.9 ? "Full day" : total >= planMinutes * 0.4 ? "Half day" : "Partial day"} · {formatHM(total)} of {formatHM(planMinutes)} planned.</p>}
 
           <h3 className="att-raw-title">Raw logs</h3>
           {entries.length === 0 ? <p className="hint">Nothing logged for this day.</p> : (

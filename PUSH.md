@@ -18,14 +18,12 @@ Chats are end-to-end encrypted, so a message push only says who wrote, never wha
 
 ## Checklist
 
-### 1. `.env` has all three push lines
-`.env` is in the project root and is never committed. It needs these three lines in addition to the usual Firebase ones:
+### 1. `.env` has the push server address
+`.env` is in the project root and is never committed. Push needs only this line in addition to the usual Firebase ones (the sender ID is read from `VITE_FIREBASE_APP_ID`, and the Web Push key is optional):
 ```
-VITE_FIREBASE_MESSAGING_SENDER_ID=893640238541
-VITE_FIREBASE_VAPID_KEY=<the Web Push public key>
 VITE_PUSH_URL=https://vibebook-push.vibebook-push.workers.dev
 ```
-- Sender ID and key: Firebase console > Project settings > **Cloud Messaging**. Sender ID is at the top; the key is under *Web configuration > Web Push certificates* (Generate key pair if there is none, then copy the **public** key).
+- Optional: `VITE_FIREBASE_VAPID_KEY` (Firebase console > Project settings > **Cloud Messaging** > *Web configuration > Web Push certificates*, the **public** key). Without it Firebase uses its default key, which works the same.
 - `VITE_PUSH_URL` starts with `https://` and has no `/` at the end.
 - **Rebuild after any change to `.env`** (`npm run build`). The values are baked into the app when it is built.
 
@@ -66,7 +64,7 @@ Then close the app, message yourself from a second account, and watch **Cloudfla
 
 | What you see | Cause |
 | --- | --- |
-| Toggle says setup is needed | A line in step 1 is missing, or the app was not rebuilt and deployed after `.env` changed. |
+| Toggle says setup is needed | `VITE_PUSH_URL` is missing from `.env`, or the app was not rebuilt and deployed after `.env` changed. |
 | Toggle turns on, nothing arrives, no request in the worker logs | `VITE_PUSH_URL` is wrong or missing `https://`, or the app was not rebuilt. |
 | Worker log shows 403 | The site address is not in `ALLOWED_ORIGINS`. |
 | Worker log shows 401 `token not valid for this app` | `PROJECT_ID` in `wrangler.toml` is not `vibebook-312b6`. |

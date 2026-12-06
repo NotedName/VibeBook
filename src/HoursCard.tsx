@@ -23,6 +23,14 @@ const WEEKDAYS = [
 ];
 
 /** Hours spent against the hours required, plus Clock in / Clock out. `entries` are your own, unarchived entries. */
+/** 05:12 or 1:05:12: how long a break has run. */
+function elapsedLabel(ms: number): string {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60;
+  const two = (n: number) => String(n).padStart(2, "0");
+  return h > 0 ? `${h}:${two(m)}:${two(sec)}` : `${two(m)}:${two(sec)}`;
+}
+
 export default function HoursCard({ entries, loading = false }: { entries: Entry[]; /** the entries have not arrived yet */ loading?: boolean }) {
   const s = useSession();
   const goal = useHoursGoal(s.uid);
@@ -72,6 +80,14 @@ export default function HoursCard({ entries, loading = false }: { entries: Entry
   const sharingStatus = !!s.me && s.me.statusAudience !== "private";
   const onBreakNow = !!clock && isOnBreak(clock, now, plan);
   const resumeAt = clock && onBreakNow ? breakEndsAt(clock, now, plan) : null;
+  // While on a break the elapsed time ticks every second so you can see how long it has been.
+  const breakStartedAt = clock && onBreakNow ? (clock.breakStart ?? (resumeAt && plan ? resumeAt - plan.minutes * 60_000 : undefined)) : undefined;
+  useEffect(() => {
+    if (!onBreakNow) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [onBreakNow]);
+  const breakElapsed = breakStartedAt !== undefined ? elapsedLabel(now - breakStartedAt) : "";
   const sinceMs = clock ? new Date(`${clock.date}T${clock.time}`).getTime() : NaN;
   const clockKnown = clock !== undefined;
   const clockRunning = !!clock;
@@ -83,6 +99,8 @@ export default function HoursCard({ entries, loading = false }: { entries: Entry
   // totals are shown in whole and half hours when rounding is on, so they are easy to add up
   const spentShown = shownMinutes(spent);
   const pct = required ? Math.min(100, Math.round((spentShown / required) * 100)) : 0;
+  // past the requirement is overtime: nothing stops at 100%
+  const overtime = required ? Math.max(0, spentShown - required) : 0;
   const left = required === null ? 0 : required - spentShown;
   const projection = required === null ? null : projectFinish(left, todayStr(), todayMinutes, a);
 
@@ -150,10 +168,10 @@ export default function HoursCard({ entries, loading = false }: { entries: Entry
 
       {required !== null && (
         <>
-          <div className="hours-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
-            aria-label={`${pct}% of required hours`}><i style={{ width: `${pct}%` }} /></div>
+          <div className={`hours-bar${overtime > 0 ? " over" : ""}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
+            aria-label={overtime > 0 ? `Required hours reached, ${formatHM(overtime)} overtime` : `${pct}% of required hours`}><i style={{ width: `${pct}%` }} /></div>
           <p className="hint hours-line">
-            {left > 0 ? `${formatHM(left)} to go · ${pct}% done` : left === 0 ? "Required hours reached." : `Required hours reached, ${formatHM(-left)} over.`}
+            {left > 0 ? `${formatHM(left)} to go · ${pct}% done` : left === 0 ? "Required hours reached." : <>Required hours reached<span className="ot-badge">+{formatHM(-left)} overtime</span></>}
           </p>
         </>
       )}
@@ -185,7 +203,7 @@ export default function HoursCard({ entries, loading = false }: { entries: Entry
                 <small>{formatHM(runningMinutes(clock, now, plan))} so far{(() => {
                   if (isOnBreak(clock, now, plan)) {
                     const ends = breakEndsAt(clock, now, plan);
-                    return ends === null ? " · on break, time paused" : ` · on break until ${clockTime(new Date(ends).toTimeString().slice(0, 5))}, time paused`;
+                    return ends === null ? ` · on break${breakElapsed ? ` for ${breakElapsed}` : ""}, time paused` : ` · on break${breakElapsed ? ` for ${breakElapsed}` : ""} until ${clockTime(new Date(ends).toTimeString().slice(0, 5))}, time paused`;
                   }
                   const comes = breakComesAt(clock, now, plan);
                   if (comes !== null) return ` · break at ${clockTime(new Date(comes).toTimeString().slice(0, 5))}`;
@@ -210,7 +228,7 @@ export default function HoursCard({ entries, loading = false }: { entries: Entry
               <div className="clock-actions">
                 <button type="button" className="btn primary" disabled={clocking} onClick={clockOut}>Clock out</button>
                 <button type="button" className="btn break" onClick={() => run(() => (isOnBreak(clock, Date.now(), plan) ? endBreak(s.uid, clock, plan) : startBreak(s.uid, clock, plan)))}>
-                  {isOnBreak(clock, now, plan) ? <><PlayIcon /> Resume</> : <><CoffeeIcon /> Break time</>}
+                  {isOnBreak(clock, now, plan) ? <><PlayIcon /> Resume{breakElapsed && <span className="break-timer">{breakElapsed}</span>}</> : <><CoffeeIcon /> Break time</>}
                 </button>
                 <button type="button" className="btn" onClick={() => setConfirming("start")}>Edit start</button>
                 <button type="button" className="btn danger" onClick={() => setConfirming("discard")}>Discard</button>

@@ -89,6 +89,8 @@ const hrs = (minutes: number) => {
   const h = Math.floor(minutes / 60), m = minutes % 60;
   return m === 0 ? `${h} ${h === 1 ? "hr" : "hrs"}` : `${h} ${h === 1 ? "hr" : "hrs"} ${m} mins`;
 };
+/** 1 hr, 30 mins, 1 hr 15 mins: a break's length. */
+const hrsShort = (minutes: number) => { const h = Math.floor(minutes / 60), m = minutes % 60; return [h ? `${h} ${h === 1 ? "hr" : "hrs"}` : "", m ? `${m} mins` : ""].filter(Boolean).join(" "); };
 const line = (n: number) => "_".repeat(n);
 const P = (text: string, o: { bold?: boolean; italic?: boolean; align?: "left" | "center" | "justify" } = {}): Block => ({ t: "p", runs: [{ text, bold: o.bold, italic: o.italic }], align: o.align });
 const PR = (runs: Run[], align?: "left" | "center" | "justify"): Block => ({ t: "p", runs, align });
@@ -114,12 +116,12 @@ export function dayRecords(entries: Entry[], from: string, to: string) {
   }
   return [...days.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, es]) => {
     const ins = es.map((e) => e.clockIn ?? "").sort(), outs = es.map((e) => e.clockOut ?? "").sort();
-    return { date, timeIn: ins[0], timeOut: outs[outs.length - 1], minutes: shownMinutes(sumMinutes(es)) };
+    return { date, timeIn: ins[0], timeOut: outs[outs.length - 1], minutes: shownMinutes(sumMinutes(es)), breakMinutes: es.reduce((n, e) => n + (e.breakMinutes ?? 0), 0) };
   });
 }
 
 /** `stats` replaces the logbook when the form is made from a link: the evaluator has no access to the entries. */
-export type FormInput = { /** false leaves out the page header and footer (for paper that is already printed with them) */ headerFooter?: boolean; kind: FormKind; from: string; to: string; entries: Entry[]; details: ReportDetails; answers?: string[]; evaluator?: EvaluatorAnswers; stats?: { days: number; minutes: number; started: string } };
+export type FormInput = { /** the Daily Time Record gets a Break column */ includeBreaks?: boolean; /** false leaves out the page header and footer (for paper that is already printed with them) */ headerFooter?: boolean; kind: FormKind; from: string; to: string; entries: Entry[]; details: ReportDetails; answers?: string[]; evaluator?: EvaluatorAnswers; stats?: { days: number; minutes: number; started: string } };
 
 const STUDENT_MARGINS = { top: 1, bottom: 1, left: 1, right: 1 };
 
@@ -144,15 +146,23 @@ function buildBody(input: FormInput): FormDoc {
   const stem = (n: string) => `${n}_${from}_to_${to}`;
 
   if (kind === "dtr") {
-    const rows: Cell[][] = days.map((r) => [shortDay(r.date), clockTime(r.timeIn), clockTime(r.timeOut), hrs(r.minutes)]);
+    const withBreaks = input.includeBreaks === true;
+    const rows: Cell[][] = days.map((r) => withBreaks
+      ? [shortDay(r.date), clockTime(r.timeIn), clockTime(r.timeOut), r.breakMinutes ? hrsShort(r.breakMinutes) : "–", hrs(r.minutes)]
+      : [shortDay(r.date), clockTime(r.timeIn), clockTime(r.timeOut), hrs(r.minutes)]);
+    const head4 = ["Date", "Time-in", "Time-out", "Total no. of Hours"].map((h) => ({ text: h, bold: true }));
+    const head5 = ["Date", "Time-in", "Time-out", "Break", "Total no. of Hours"].map((h) => ({ text: h, bold: true }));
+    const totalBreak = days.reduce((n, r) => n + r.breakMinutes, 0);
     return {
       footer: "", title: "Daily Time Record", head: head(d, "student", true), size: 12, margins: STUDENT_MARGINS, fileName: stem("OJT_Daily_Time_Record"),
       blocks: [
         P("DAILY TIME RECORD", { bold: true, align: "center" }),
         PR([{ text: `Term: ${term || line(36)}`, bold: true }], "center"),
         ...BLANK(),
-        { t: "table", widths: [1.2, 1.3, 1.3, 1.7], headerRows: 1, center: true, tight: true,
-          rows: [["Date", "Time-in", "Time-out", "Total no. of Hours"].map((h) => ({ text: h, bold: true })), ...rows, [{ text: "Total", bold: true }, "", "", { text: hrs(totalMin), bold: true }]] },
+        { t: "table", widths: withBreaks ? [1.1, 1.2, 1.2, 1.0, 1.6] : [1.2, 1.3, 1.3, 1.7], headerRows: 1, center: true, tight: true,
+          rows: [withBreaks ? head5 : head4, ...rows, withBreaks
+            ? [{ text: "Total", bold: true }, "", "", { text: totalBreak ? hrsShort(totalBreak) : "", bold: true }, { text: hrs(totalMin), bold: true }]
+            : [{ text: "Total", bold: true }, "", "", { text: hrs(totalMin), bold: true }]] },
         ...BLANK(2),
         { t: "sig", left: { label: "Prepared by:", name, caption: "(Name of Student)" }, right: { label: "Noted by:", name: capitalizeWords(d.supervisor.trim()), caption: "(Name of Supervisor)" } },
         ...BLANK(),

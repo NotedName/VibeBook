@@ -28,7 +28,7 @@ export default function ConfirmDialog({ title, children, confirmLabel, cancelLab
   }, [onCancel]);
 
   return (
-    <div className="overlay center" onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
+    <div className="overlay center over-all" onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
       <div className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby={`${id}-t`}>
         <h2 id={`${id}-t`}>{title}</h2>
         <div className="confirm-body">{children}</div>

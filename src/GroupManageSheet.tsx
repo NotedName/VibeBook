@@ -1,3 +1,4 @@
+import { useUnsavedGuard } from "./unsaved";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   approveRequest, cleanQuestions, declineRequest, deleteGroup, GROUP_DESC_MAX, GROUP_NAME_MAX, saveGroupChanges, useJoinRequests,
@@ -205,13 +206,11 @@ export default function GroupManageSheet({ group, myRole, onClose }: Props) {
   const isOwner = group.ownerUid === s.uid;
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const dirty = useRef(false);
-  const onDirty = useCallback((d: boolean) => { dirty.current = d; }, []);
-  // Closing with unsaved changes asks first, so a stray tap outside the sheet does not throw an edit away.
-  const close = useCallback(() => {
-    if (dirty.current && !window.confirm("Discard your unsaved changes to this group?")) return;
-    onClose();
-  }, [onClose]);
+  const [dirty, setDirty] = useState(false);
+  const onDirty = useCallback((d: boolean) => setDirty(d), []);
+  // Closing with unsaved changes asks first, in the app's own dialog, so a stray tap outside the sheet does not throw an edit away.
+  const guard = useUnsavedGuard(dirty, onClose);
+  const close = guard.close;
 
   useScrollLock();
   useEffect(() => {
@@ -222,6 +221,7 @@ export default function GroupManageSheet({ group, myRole, onClose }: Props) {
 
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+      {guard.dialog}
       <div className="sheet manage-sheet" role="dialog" aria-modal="true" aria-label={`Manage ${group.name}`}>
         <div className="sheet-head">
           <h2>Manage group</h2>

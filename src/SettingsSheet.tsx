@@ -9,7 +9,7 @@ import { ago } from "./notifications";
 import { useProfile, useSession } from "./session";
 import { allowReminders, canNotify } from "./reminder";
 import { disablePush, enablePush, pushAvailable, pushEnabledHere, pushMissing } from "./push";
-import { CHANGELOG } from "./changelog";
+import { CHANGELOG, releaseDate } from "./changelog";
 import Tour from "./Tour";
 import { canPromptInstall, isInstalled, isIos, onInstallChange, promptInstall } from "./pwa";
 import { archiveAllEntries, deleteAllEntries, recountAllHours, resetAllHours } from "./entries";
@@ -265,7 +265,7 @@ function PushSetting() {
   return (
     <Switch device label="Push notifications" checked={on} onChange={(v) => void toggle(v)} disabled={avail !== "yes"}
       hint={avail === "unsupported" ? "This browser cannot show push notifications. On iPhone, add VibeBook to the Home Screen first."
-        : avail === "unconfigured" ? `Push is not set up yet. Missing in .env: ${pushMissing().join(", ")}. Add them, rebuild and deploy (see PUSH.md).`
+        : avail === "unconfigured" ? `Push needs the push server address (VITE_PUSH_URL) in .env${pushMissing().length > 1 ? `, and ${pushMissing().filter((m) => m !== "VITE_PUSH_URL").join(", ")}` : ""}. Add it, rebuild and deploy (see PUSH.md).`
         : "Get a notification for new messages and activity when VibeBook is closed. Set per device."} />
   );
 }
@@ -478,7 +478,7 @@ function Updates({ uid }: { uid: string }) {
         <h3>What's new</h3>
         {CHANGELOG.map((r, i) => (
           <details key={r.date} open={i === 0}>
-            <summary><b>{r.title}</b><small>{new Date(`${r.date}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</small></summary>
+            <summary><b>{r.title}</b><small>{releaseDate(r, i).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</small></summary>
             <ul className="about-list">{r.changes.map((c) => <li key={c}>{c}</li>)}</ul>
           </details>
         ))}
@@ -507,7 +507,7 @@ function InstallApp() {
 function About() {
   return (
     <>
-      <div className="about-brand brand"><BrandName /></div>
+      <div className="about-brand"><img className="about-logo" src="/favicon.svg" alt="" width={56} height={56} /><span className="brand-word"><span>Vibe</span>Book</span></div>
       <p>VibeBook is your OJT logbook and a small community around it: log what you did, track your hours, and share your progress with the people you choose.</p>
       <ul className="about-list">
         <li>Daily entries with photos, video or GIF links, skills and a description, shown by day, week or month, with the hours for each day and week.</li>

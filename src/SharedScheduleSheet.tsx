@@ -1,3 +1,4 @@
+import type { SharedSchedule } from "./hours";
 import { useEffect, useState } from "react";
 import { describeDays, isAvailable, shiftMinutes, toMinutes, toTime, type Availability } from "./availability";
 import { addDays, dayOfWeek, formatHM } from "./weeks";
@@ -9,7 +10,7 @@ const DOW = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Read-only calendar of someone's shared schedule: every day marked available or not, and tapping a day shows its details. */
-export default function SharedScheduleSheet({ name, schedule: a, onClose }: { name: string; schedule: Availability; onClose: () => void }) {
+export default function SharedScheduleSheet({ name, schedule: a, onClose }: { name: string; schedule: SharedSchedule; onClose: () => void }) {
   useScrollLock();
   const today = todayStr();
   const [view, setView] = useState(() => ({ y: Number(today.slice(0, 4)), m: Number(today.slice(5, 7)) - 1 }));
@@ -73,7 +74,8 @@ export default function SharedScheduleSheet({ name, schedule: a, onClose }: { na
             <h3>{longDay(picked)}{picked === today ? " (today)" : ""}</h3>
             <p>
               {on
-                ? <><b>Available</b>{hasTimes ? <> · {clockTime(a.startTime!)} to {clockTime(a.endTime!)}{a.breakMinutes ? `, ${a.breakMinutes} min break` : ""}</> : null} · {formatHM(mins)}</>
+                ? <><b>Available</b>{hasTimes ? <> · {clockTime(a.startTime!)} to {clockTime(a.endTime!)}{a.breakMinutes ? `, ${a.breakMinutes} min break` : ""}</> : null} · {formatHM(mins)}
+                  {a.breakAt && a.breakMinutes ? <> · <b>Break</b> {clockTime(a.breakAt)} to {clockTime(toTime(toMinutes(a.breakAt) + a.breakMinutes))}</> : null}</>
                 : <b>Not available</b>}
             </p>
             {changed && <p className="hint">{on ? "Working a day that is usually off." : "A day off that is usually a work day."}</p>}

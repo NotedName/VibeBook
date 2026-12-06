@@ -106,13 +106,14 @@ export function useSharedSchedule(uid: string, enabled: boolean): SharedSchedule
   return state;
 }
 
-export const publishSchedule = (uid: string, a: Availability) =>
-  setDoc(scheduleRef(uid), {
+export async function publishSchedule(uid: string, a: Availability): Promise<void> {
+  await setDoc(scheduleRef(uid), {
     workDays: a.workDays, hoursPerDay: a.hoursPerDay, daysOff: a.daysOff, daysOn: a.daysOn,
     ...(a.startDate ? { startDate: a.startDate } : {}),
     ...(a.startTime && a.endTime && a.breakMinutes !== undefined ? { startTime: a.startTime, endTime: a.endTime, breakMinutes: a.breakMinutes } : {}),
     ...(a.breakAt ? { breakAt: a.breakAt } : {}),
   });
+}
 
 /** Copies your saved days to the shared schedule, or deletes it when `audience` is only me. */
 export async function syncSchedule(uid: string, share: boolean): Promise<void> {

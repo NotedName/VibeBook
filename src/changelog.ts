@@ -3,7 +3,7 @@
  *
  * NOTE FOR ANY AI ASSISTANT (or developer) WHO CHANGES THIS APP, NOW OR IN THE FUTURE:
  *   Every time you add, change, move or fix something that a person using the app can notice, add a line to the NEWEST release below
- *   (or start a new release at the top, with today's date) in plain, short, friendly language. Say what the person can now do or what
+ *   (or start a new release at the top; the newest release shows the build date automatically, so its date here only matters once a newer one exists) in plain, short, friendly language. Say what the person can now do or what
  *   behaves differently, not which file you touched. Keep the list newest first. Also keep the "About" list in SettingsSheet.tsx
  *   true when a main feature is added or removed, and mention a new Firestore rule in the release so it is not forgotten to deploy.
  *   The same instruction is in AGENTS.md at the root of the project, and the owner's other lasting rules are in /.ai/conventions.json.
@@ -11,6 +11,31 @@
 export type Release = { date: string; title: string; changes: string[] };
 
 export const CHANGELOG: Release[] = [
+  {
+    date: "2026-12-05",
+    title: "Break timer, DTR breaks and safer editing",
+    changes: [
+      "On a break, the hours card counts up how long you have been on it, and the Resume button shows the time.",
+      "The Daily Time Record export can include a Break column.",
+      "The Term Journal questions and boxes in the export are evenly spaced.",
+      "Leaving an edit screen with unsaved changes asks in a VibeBook dialog, for groups, your profile, entries and hours.",
+      "Settings > Privacy & security no longer jumps to the passphrase boxes when it opens.",
+      "Other people's hours card shows their estimated finish date, only when they share both their hours and their schedule with you.",
+    ],
+  },
+  {
+    date: "2026-12-04",
+    title: "Overtime, schedules and fixes",
+    changes: [
+      "Hours can go past the required total: the bar fills and the card shows the overtime. Days over the planned hours show as Overtime.",
+      "Logged hours: a divider separates the running clock from the days, the day cards line up evenly, and edit and delete open on top.",
+      "Other people's schedules show their break time and their estimated finish date.",
+      "Holidays can be added for days that have passed, and the To date has its picker.",
+      "Week headings on other people's logbooks show the week number again, and their Months view includes entries shared with you through a group.",
+      "Push notifications no longer need the sender ID or Web Push key in .env.",
+      "The About logo is steady on small screens, and What's new shows the day it was pushed.",
+    ],
+  },
   {
     date: "2026-11-25",
     title: "Monthly reports, half-hour totals and reminders",
@@ -141,3 +166,14 @@ export const CHANGELOG: Release[] = [
     ],
   },
 ];
+
+declare const __BUILD_ID__: string;
+/**
+ * The date shown for a release in Settings > Updates. The newest release shows the day this build was made, which is the day it was
+ * pushed, so it never says tomorrow. Older releases keep the date written in the list above.
+ */
+export function releaseDate(r: Release, index: number): Date {
+  const built = typeof __BUILD_ID__ === "string" ? new Date(__BUILD_ID__) : null;
+  if (index === 0 && built && !Number.isNaN(built.getTime())) return built;
+  return new Date(`${r.date}T00:00:00`);
+}

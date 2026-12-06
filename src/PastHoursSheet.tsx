@@ -65,7 +65,7 @@ export default function PastHoursSheet({ defaultBreak = 0, entry, initialDate = 
   }
 
   return (
-    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
+    <div className="overlay over-all" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
       <form className="sheet" role="dialog" aria-modal="true" aria-label={entry ? "Edit hours" : "Add hours for a past date"} onSubmit={submit}>
         <div className="sheet-head">
           <h2>{entry ? "Edit hours" : "Add past hours"}</h2>

@@ -57,7 +57,7 @@ function Setup({ reset, onCancel }: { reset: boolean; onCancel?: () => void }) {
         ? <p className="hint">Old messages cannot be read again, because they need your old key. New messages will work as usual. Choose a new passphrase.</p>
         : <p className="hint">Your messages are end-to-end encrypted: only you and the person you write to can read them. Choose a passphrase. You type it once on each new browser or device to open your chats, like a Messenger PIN. We cannot recover it for you.</p>}
       <PassphraseInput label="Passphrase" value={passphrase} show={show} onShow={() => setShow(!show)} onChange={setPassphrase}
-        placeholder={`At least ${MIN_PASSPHRASE} characters`} autoFocus />
+        placeholder={`At least ${MIN_PASSPHRASE} characters`} />
       <PassphraseInput label="Type it again" value={confirm} show={show} onShow={() => setShow(!show)} onChange={setConfirm} />
       <button type="button" className="link-act" onClick={suggest}>Suggest a strong one for me</button>
       {error && <p className="error" role="alert">{error}</p>}
@@ -90,7 +90,7 @@ function Unlock({ onForgot }: { onForgot: () => void }) {
     <form className="e2ee-card" onSubmit={submit} noValidate>
       <h2><LockIcon />Unlock your messages</h2>
       <p className="hint">Enter your encryption passphrase to read your chats on this browser. You only need to do this once here.</p>
-      <PassphraseInput label="Passphrase" value={passphrase} show={show} onShow={() => setShow(!show)} onChange={setPassphrase} autoFocus />
+      <PassphraseInput label="Passphrase" value={passphrase} show={show} onShow={() => setShow(!show)} onChange={setPassphrase} />
       {error && <p className="error" role="alert">{error}</p>}
       <button type="submit" className="btn primary wide" disabled={busy || !passphrase}>{busy ? "Please wait…" : "Unlock"}</button>
       <button type="button" className="link-act" onClick={onForgot}>Forgot your passphrase?</button>

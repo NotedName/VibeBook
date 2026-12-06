@@ -1,3 +1,4 @@
+import { useChanged, useUnsavedGuard } from "./unsaved";
 import TimeField from "./TimeField";
 import { useEffect, useState } from "react";
 import { addHolidays, cleanExceptions, projectFinish, defaultTimes, HOLIDAY_NAME_MAX, holidayOn, isAvailable, isTime, removeHoliday, shiftMinutes, toggleDate, toMinutes, toTime, type Availability } from "./availability";
@@ -65,12 +66,13 @@ export default function AvailabilitySheet({ uid, hours, value, share, loggedMinu
   const [hFrom, setHFrom] = useState("");
   const [hTo, setHTo] = useState("");
 
+  const guard = useUnsavedGuard(useChanged([a, goalText, times]), onClose);
   useScrollLock();
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && guard.close();
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [guard.close]);
 
   const toggleWeekday = (day: number) =>
     setA((cur) => ({ ...cur, workDays: cur.workDays.includes(day) ? cur.workDays.filter((d) => d !== day) : [...cur.workDays, day] }));
@@ -87,7 +89,6 @@ export default function AvailabilitySheet({ uid, hours, value, share, loggedMinu
   function addHoliday(name: string, from: string, to: string) {
     const end = to || from;
     if (!from) { setError(`${HOLIDAY_ERROR_PREFIX}pick the date it starts.`); return; }
-    if (from < today) { setError(`${HOLIDAY_ERROR_PREFIX}pick today or a day to come.`); return; }
     if (end < from) { setError(`${HOLIDAY_ERROR_PREFIX}the last day cannot be before the first.`); return; }
     const dates = daysBetween(from, end);
     if (dates.length > MAX_HOLIDAY_DAYS) { setError(`${HOLIDAY_ERROR_PREFIX}up to ${MAX_HOLIDAY_DAYS} days at a time.`); return; }
@@ -96,7 +97,7 @@ export default function AvailabilitySheet({ uid, hours, value, share, loggedMinu
     setView({ y: Number(from.slice(0, 4)), m: Number(from.slice(5, 7)) - 1 }); // show where it landed
     setHName(""); setHFrom(""); setHTo("");
   }
-  const holidays = (a.holidays ?? []).filter((h) => h.date >= today).sort((x, y) => x.date.localeCompare(y.date));
+  const holidays = [...(a.holidays ?? [])].sort((x, y) => x.date.localeCompare(y.date)); // past holidays too, so a holiday that already happened can be marked
 
   async function save() {
     const goal = Number(goalText.replace(",", "."));
@@ -130,11 +131,12 @@ export default function AvailabilitySheet({ uid, hours, value, share, loggedMinu
     </p>
   );
   return (
-    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && guard.close()}>
+      {guard.dialog}
       <div className="sheet" role="dialog" aria-modal="true" aria-label="Edit hours">
         <div className="sheet-head">
           <h2>Edit hours</h2>
-          <button type="button" className="icon-btn close" aria-label="Close" onClick={onClose}><CloseIcon /></button>
+          <button type="button" className="icon-btn close" aria-label="Close" onClick={guard.close}><CloseIcon /></button>
         </div>
 
         <div className="sheet-body">
@@ -246,7 +248,7 @@ export default function AvailabilitySheet({ uid, hours, value, share, loggedMinu
 
           <fieldset className="setting">
             <legend>Holidays</legend>
-            <p className="hint">Holidays are marked unavailable on the calendar by themselves, so they are left out of your finish date and weekly hours.</p>
+            <p className="hint">Holidays are marked unavailable on the calendar by themselves, so they are left out of your finish date and weekly hours. You can add one that has already passed.</p>
             <div className="holiday-quick" role="group" aria-label="Common holidays">
               {FIXED_HOLIDAYS.map((h) => {
                 const date = nextOccurrence(h.month, h.day, today);
@@ -263,11 +265,11 @@ export default function AvailabilitySheet({ uid, hours, value, share, loggedMinu
               </label>
               <div className="time-row">
                 <label><span className="cap">From</span>
-                  <input type="date" value={hFrom} min={today} onChange={(e) => { setHFrom(e.target.value); if (hTo && e.target.value > hTo) setHTo(""); }} />
+                  <input type="date" value={hFrom} onChange={(e) => { setHFrom(e.target.value); if (hTo && e.target.value > hTo) setHTo(""); }} />
                 </label>
                 <label><span className="cap">To <small>(optional)</small></span>
                   <span className="input-clear">
-                    <input type="date" value={hTo} min={hFrom || today} onChange={(e) => setHTo(e.target.value)} />
+                    <input type="date" value={hTo} min={hFrom || undefined} onChange={(e) => setHTo(e.target.value)} />
                     {hTo && <button type="button" className="icon-btn clear-btn" aria-label="Clear last day" title="Clear last day" onClick={() => setHTo("")}><CloseIcon /></button>}
                   </span>
                 </label>
@@ -292,7 +294,7 @@ export default function AvailabilitySheet({ uid, hours, value, share, loggedMinu
         </div>
 
         <div className="sheet-actions">
-          <button type="button" className="btn" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn" onClick={guard.close}>Cancel</button>
           <button type="button" className="btn primary" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</button>
         </div>
       </div>

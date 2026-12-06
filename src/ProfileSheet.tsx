@@ -1,3 +1,4 @@
+import { useChanged, useUnsavedGuard } from "./unsaved";
 import FormError from "./FormError";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import {
@@ -62,13 +63,14 @@ export default function ProfileSheet({ profile, suggestedName = "", onClose }: P
   const avatarDrop = useImageDrop((f) => setEditing({ kind: "avatar", file: f[0] }), { onRejected: notPicture });
   const coverDrop = useImageDrop((f) => setEditing({ kind: "cover", file: f[0] }), { onRejected: notPicture });
 
+  const guard = useUnsavedGuard(useChanged([name, username, headline, workplace, bio, avatar, cover, coverPhoto]), onClose);
   useScrollLock();
   useEffect(() => {
     if (canAutoFocus()) nameRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !locked && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !locked && guard.close();
     document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("keydown", onKey); };
-  }, [onClose, locked]);
+  }, [guard.close, locked]);
 
   // No username yet: use one already held, else the one typed at sign-up, else suggest one from the name. Never overwrites typing.
   useEffect(() => {
@@ -127,11 +129,12 @@ export default function ProfileSheet({ profile, suggestedName = "", onClose }: P
   }
 
   return (
-    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && !locked && onClose()}>
+    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && !locked && guard.close()}>
+      {guard.dialog}
       <form className="sheet profile-sheet" role="dialog" aria-modal="true" aria-label={setup ? "Set up your profile" : locked ? "Choose a username" : "Edit profile"} onSubmit={submit}>
         <div className="sheet-head">
           <h2>{setup ? "Set up your profile" : locked ? "Choose a username" : "Edit profile"}</h2>
-          {!locked && <button type="button" className="icon-btn close" aria-label="Close" onClick={onClose}><CloseIcon /></button>}
+          {!locked && <button type="button" className="icon-btn close" aria-label="Close" onClick={guard.close}><CloseIcon /></button>}
         </div>
 
         <div className="sheet-body">
@@ -198,7 +201,7 @@ export default function ProfileSheet({ profile, suggestedName = "", onClose }: P
         </div>
 
         <div className="sheet-actions">
-          {!locked && <button type="button" className="btn" onClick={onClose}>Cancel</button>}
+          {!locked && <button type="button" className="btn" onClick={guard.close}>Cancel</button>}
           <button type="submit" className="btn primary" disabled={busy}>{busy ? "Saving…" : setup ? "Continue" : "Save profile"}</button>
         </div>
       </form>

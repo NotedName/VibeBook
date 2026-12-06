@@ -1,3 +1,4 @@
+import { useChanged, useUnsavedGuard } from "./unsaved";
 import TimeField from "./TimeField";
 import FormError from "./FormError";
 import { ThumbsSkeleton } from "./Skeleton";
@@ -113,14 +114,15 @@ export default function EntrySheet({ uid, entry, defaultGroupId, defaultDate, on
   }, [uid, entryId, hadPhotos]);
 
   useScrollLock();
+  const guard = useUnsavedGuard(useChanged([date, time, clockInTime, clockOutTime, title, skills, description, videoUrl, gif, removed, files.length]), onClose);
   useEffect(() => {
     if (canAutoFocus()) titleRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && guard.close();
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
     };
-  }, [onClose]);
+  }, [guard.close]);
 
   const previews = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
   useEffect(() => () => previews.forEach(URL.revokeObjectURL), [previews]);
@@ -167,13 +169,14 @@ export default function EntrySheet({ uid, entry, defaultGroupId, defaultDate, on
   }
 
   return (
-    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && guard.close()}>
+      {guard.dialog}
       <form className={`sheet entry-sheet${over ? " drop-over" : ""}`} role="dialog" aria-modal="true"
         aria-label={entry ? "Edit entry" : "New entry"} onSubmit={submit} {...bind}>
         {over && <DropHint />}
         <div className="sheet-head">
           <h2>{entry ? "Edit entry" : "New entry"}</h2>
-          <button type="button" className="icon-btn close" aria-label="Close" onClick={onClose}><CloseIcon /></button>
+          <button type="button" className="icon-btn close" aria-label="Close" onClick={guard.close}><CloseIcon /></button>
         </div>
 
         <div className="sheet-body">
@@ -311,7 +314,7 @@ export default function EntrySheet({ uid, entry, defaultGroupId, defaultDate, on
         </div>
 
         <div className="sheet-actions">
-          <button type="button" className="btn" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn" onClick={guard.close}>Cancel</button>
           <button type="submit" className="btn primary" disabled={busy || !photosReady}>
             {busy ? "Saving…" : "Save entry"}
           </button>

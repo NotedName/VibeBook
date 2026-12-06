@@ -91,6 +91,8 @@ export default function ReportSheet({ entries, initialRange, onClose }: Props) {
   /** The forms cover a range of dates like a Date range report; their own layout is applied when the file is made. */
   const kinds = useMemo<ReportKind[]>(() => [isFormKind(kind) ? "period" : kind], [kind]);
   const [answers, setAnswers] = useState(loadAnswers);
+  const [dtrBreaks, setDtrBreaks] = useState(() => { try { return localStorage.getItem("vibebook.dtrBreaks") === "on"; } catch { return false; } });
+  const changeDtrBreaks = (on: boolean) => { setDtrBreaks(on); try { localStorage.setItem("vibebook.dtrBreaks", on ? "on" : "off"); } catch { /* not remembered */ } };
   const [headerFooter, setHeaderFooter] = useState(() => { try { return localStorage.getItem("vibebook.exportHF") !== "off"; } catch { return true; } });
   const changeHF = (on: boolean) => { setHeaderFooter(on); try { localStorage.setItem("vibebook.exportHF", on ? "on" : "off"); } catch { /* not remembered */ } };
   const [day, setDay] = useState(todayStr());
@@ -208,7 +210,7 @@ export default function ReportSheet({ entries, initialRange, onClose }: Props) {
       if (formKind) {
         if (kind === "journal") { try { localStorage.setItem(JOURNAL_KEY, JSON.stringify(answers)); } catch { /* answers not kept */ } }
         setBusy(`Making the ${format === "docx" ? "Word file" : "PDF"}…`);
-        const model = buildForm({ headerFooter, kind, from: range.from, to: range.to, entries, details, answers });
+        const model = buildForm({ headerFooter, includeBreaks: dtrBreaks, kind, from: range.from, to: range.to, entries, details, answers });
         const bytes = format === "docx" ? await makeFormWord(model) : await makeFormPdf(model);
         const f = FORMATS.find((x) => x.id === format)!;
         const saved = await saveFile(bytes, `${model.fileName}.${format}`, f.mime, f.kind);
@@ -331,6 +333,13 @@ export default function ReportSheet({ entries, initialRange, onClose }: Props) {
             </div>
           </fieldset>}
 
+          {kind === "dtr" && (
+            <label className="switch-row">
+              <span>Include break times<small>Adds a Break column with each day's break.</small></span>
+              <input type="checkbox" role="switch" checked={dtrBreaks} onChange={(e) => changeDtrBreaks(e.target.checked)} />
+              <i className="switch" aria-hidden="true" />
+            </label>
+          )}
           {!copying && (
             <label className="switch-row">
               <span>Include header and footer<small>The school lines at the top of each page, and your name and the page number at the bottom.</small></span>

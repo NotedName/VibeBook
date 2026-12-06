@@ -54,7 +54,9 @@ export default function PersonPage({ uid }: { uid: string }) {
   );
   const entries = useSortedEntries(pool, mode);
   const monthOn = tab === "notes" && view === "months";
-  const weekOrigin = useMemo(() => earliestDay(original), [original]);
+  // everything you can see of their logbook, including entries visible to you only through a group you share
+  const notesAll = useMemo(() => [...original, ...privatePosts], [original, privatePosts]);
+  const weekOrigin = useMemo(() => earliestDay(notesAll), [notesAll]);
   const online = useOnline();
   const rel = s.relationOf(uid);
   const [friendsOpen, setFriendsOpen] = useState<"all" | "mutual" | null>(null);
@@ -96,7 +98,7 @@ export default function PersonPage({ uid }: { uid: string }) {
           </button>
         )}
         {!hidden && <SharedStatusCard uid={uid} audience={p.statusAudience} />}
-        {!hidden && <SharedHoursCard uid={uid} audience={p.hoursAudience} />}
+        {!hidden && <SharedHoursCard uid={uid} audience={p.hoursAudience} scheduleAudience={p.scheduleAudience} />}
         {!hidden && <SharedScheduleCard uid={uid} audience={p.scheduleAudience} />}
         {rel === "incoming" && <p className="hint pad-b">{p.displayName} sent you a friend request.</p>}
       </ProfileHeader>
@@ -113,7 +115,7 @@ export default function PersonPage({ uid }: { uid: string }) {
         <Segmented className="view-toggle" label="Logbook view" value={view} options={LOGBOOK_VIEWS} onChange={setView} />
       )}
       {friendsOpen && <FriendsSheet uid={uid} initialView={friendsOpen} onClose={() => setFriendsOpen(null)} />}
-      {!hidden && monthOn && <LogbookMonth entries={original} />}
+      {!hidden && monthOn && <LogbookMonth entries={notesAll} />}
       {!hidden && <div className="feed" ref={feedRef} style={monthOn ? { display: "none" } : undefined}>
         {error && <p className="error note" role="alert">{error}</p>}
         {loading && entries.length === 0 && <FeedSkeleton />}

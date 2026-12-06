@@ -901,3 +901,43 @@ html body .pw .icon-btn:active:not(:disabled) { scale: .92; }
 /* ---------- lists load a page at a time ---------- */
 .load-more { display: grid; place-items: center; padding: 12px 0 20px; }
 .notes-more .load-more { padding: 6px 0; }
+
+/* =====================================================================================================================
+   ROUND 7: popups above the day sheet, even day cards, overtime, a divider, a steady About logo
+   ===================================================================================================================== */
+/* a dialog opened from another sheet (edit or delete hours from a day) always sits on top of it */
+.overlay.over-all { z-index: 1300; }
+
+/* the day card: date block and details share one top edge and one bottom edge */
+.att-card { align-items: stretch; min-height: 84px; }
+.att-date { align-self: stretch; width: 58px; padding: 0; align-content: center; }
+.att-main { align-content: space-between; padding: 2px 0; gap: 8px; }
+.att-cols { align-items: start; }
+.att-meta { min-height: 26px; }
+
+/* running now, then a line, then the days */
+.att-divider { display: flex; align-items: center; gap: 12px; margin: 14px 0 10px; color: var(--muted); font-size: calc(11.5px * var(--ts)); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.att-divider::before, .att-divider::after { content: ""; flex: 1 1 auto; height: 1px; background: var(--line); }
+.att-divider.first { margin-top: 4px; }
+.att-badge.over { background: var(--primary); color: var(--on-primary); }
+
+/* hours past the requirement are overtime: the bar is full and an overtime band is added */
+.hours-bar.over i { background: var(--primary); }
+.hours-bar.over::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .28) 0 6px, transparent 6px 12px); border-radius: inherit; pointer-events: none; }
+.hours-bar { position: relative; overflow: hidden; }
+.ot-badge { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 8px; background: var(--primary); color: var(--on-primary); font-weight: 700; font-size: calc(12px * var(--ts)); }
+
+/* About: a plain, steady logo that cannot be caught mid-animation on a phone */
+.about-brand { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px 14px; margin: 6px 0 16px; padding: 8px 0; text-align: center; }
+.about-logo { width: 56px; height: 56px; flex: none; }
+.about-brand .brand-word { font-family: var(--font-display); font-weight: 700; font-size: calc(28px * var(--ts)); letter-spacing: -.02em; white-space: nowrap; }
+.about-brand .brand-word span { color: var(--accent-text); }
+
+/* break timer on the Resume button */
+.btn.break .break-timer { margin-left: 8px; padding: 1px 8px; border-radius: 8px; background: color-mix(in srgb, currentColor 16%, transparent); font-variant-numeric: tabular-nums; font-weight: 700; }
+
+/* ---------- Term Journal answers in the export: each question sits above its own box, evenly spaced ---------- */
+.journal-fields { display: grid; gap: 20px; margin-top: 4px; }
+.journal-fields label { display: grid; gap: 8px; font-weight: 500; }
+.journal-fields .lbl-head { display: block; color: var(--text); font-size: calc(14px * var(--ts)); line-height: 1.4; font-weight: 600; }
+.journal-fields textarea { width: 100%; box-sizing: border-box; min-height: 104px; padding: 12px 14px; resize: vertical; line-height: 1.45; margin: 0; }

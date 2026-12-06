@@ -15,7 +15,8 @@ const app = initializeApp({
   projectId: env("VITE_FIREBASE_PROJECT_ID"),
   appId: env("VITE_FIREBASE_APP_ID"),
   // only needed for push notifications (see PUSH.md)
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string | undefined,
+  // needed for push notifications: the setting if there is one, otherwise the number inside the app ID
+  messagingSenderId: (import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string | undefined) || env("VITE_FIREBASE_APP_ID").split(":")[1],
 });
 
 // App Check proves that a request comes from the real VibeBook page and not from a script. It is off until a reCAPTCHA v3 site

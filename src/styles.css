@@ -1925,7 +1925,7 @@ html[data-honey="off"] body::before, html[data-honey="off"] body::after { displa
 .input-clear input { flex: 1 1 0; min-width: 0; }
 .input-clear .clear-btn { width: 40px; height: 40px; background: var(--accent-soft); color: var(--accent-text); }
 .hint .btn.small { margin-left: 4px; vertical-align: middle; }
-.input-clear input::-webkit-calendar-picker-indicator { display: none; }
+/* the date picker button stays visible: the clear button sits beside the input, not over it */
 
 /* holidays in the schedule sheet */
 .cal-day.holiday::after { content: ""; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 2px; background: var(--danger); }
